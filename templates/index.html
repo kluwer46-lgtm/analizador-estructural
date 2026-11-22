@@ -1,56 +1,92 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Analizador Estructural | AE</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
-  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#123f66"><meta name="description" content="Analizador Estructural Pro · Edición final: análisis claro de vigas, columnas y pórticos 2D.">
+<link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
+<link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/icon-192.png') }}">
+<title>Analizador Estructural Pro · Edición final</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
 </head>
 <body>
-  <header class="topbar">
-    <a class="brand" href="#"><span class="brand-mark">AE</span><span><b>Analizador Estructural</b><small>Herramienta académica de análisis 2D</small></span></a>
-    <span class="top-pill">VERSIÓN ACADÉMICA 1.0</span>
-  </header>
-  <main class="layout">
-    <aside class="sidebar">
-      <p class="side-label">MÓDULOS</p>
-      <button class="nav active" data-kind="beam"><span>▰</span> Vigas</button>
-      <button class="nav" data-kind="column"><span>▥</span> Columnas</button>
-      <button class="nav" data-kind="portal"><span>⌗</span> Pórticos</button>
-      <div class="side-note"><b>Nota técnica</b><p>Verifica siempre los resultados con procedimientos manuales y criterios de ingeniería antes de utilizarlos en un diseño real.</p></div>
-    </aside>
-    <section class="content">
-      <div class="heading">
-        <div><span class="eyebrow">ANÁLISIS ESTRUCTURAL</span><h1 id="page-title">Análisis de vigas</h1><p id="page-subtitle">Calcula reacciones y visualiza los diagramas internos de una viga simplemente apoyada.</p></div>
-        <span class="status"><i></i> Listo para analizar</span>
-      </div>
-      <div class="work-grid">
-        <section class="panel input-panel">
-          <div class="panel-head"><div><h2>Datos de entrada</h2><p>Ingresa las dimensiones y cargas del modelo.</p></div><span class="step">01</span></div>
-          <form id="analysis-form">
-            <div id="fields"></div>
-            <button class="primary" type="submit">Calcular esfuerzos <span>→</span></button>
-          </form>
-          <p class="form-hint">Unidades: longitudes en m, fuerzas en kN y momentos en kN·m.</p>
-        </section>
-        <section class="panel model-panel">
-          <div class="panel-head"><div><h2>Modelo estructural</h2><p>Esquema conceptual del caso seleccionado.</p></div><span class="step">02</span></div>
-          <div id="model-visual" class="model-visual"></div>
-          <div class="legend"><span><i class="blue-dot"></i> Estructura</span><span><i class="orange-dot"></i> Cargas aplicadas</span><span><i class="gray-dot"></i> Apoyos</span></div>
-        </section>
-      </div>
-      <section id="results" class="results-section hidden">
-        <div class="result-title"><div><span class="eyebrow">SALIDA DEL SISTEMA</span><h2>Resultados del análisis</h2></div><span class="success-tag">Cálculo completado</span></div>
-        <div id="result-kind" class="result-kind"></div>
-        <div id="reactions" class="reaction-grid"></div>
-        <div id="charts" class="charts-grid"></div>
-        <div id="notes" class="notes"></div>
-      </section>
-      <div id="error" class="error hidden"></div>
-      <footer>Analizador Estructural · Proyecto académico · No usar como único medio para diseño o construcción.</footer>
-    </section>
-  </main>
-  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
-</body>
-</html>
+<header class="topbar">
+  <a class="brand" href="#inicio" aria-label="Analizador Estructural, inicio"><span class="brand-mark">AE</span><span><b>ANALIZADOR ESTRUCTURAL</b><small>EDICIÓN FINAL · ANÁLISIS 2D</small></span></a>
+  <div class="top-right"><span class="status-dot"></span> Motor de cálculo <span class="version">Final 1.0</span></div>
+</header>
+<main class="wrap" id="inicio">
+  <section class="download-hub">
+    <div class="download-heading"><span class="eyebrow">ACCESO MULTIDISPOSITIVO</span><h2>Utiliza el analizador donde quieras</h2><p>Instálalo en tu celular o úsalo desde el navegador de tu computadora.</p></div>
+    <div class="download-options">
+      <article class="download-card"><div class="download-icon">📱</div><div class="download-copy"><h3>Aplicación móvil</h3><p>Agrega el analizador a la pantalla de inicio de tu celular.</p><button type="button" class="download-button" id="install-app">Instalar en móvil</button><small id="install-help">En iPhone, abre en Safari y usa Compartir → Añadir a pantalla de inicio.</small></div></article>
+      <article class="download-card"><div class="download-icon">💻</div><div class="download-copy"><h3>Versión para PC</h3><p>Abre el enlace de la aplicación desde Chrome, Edge o Firefox. La interfaz se adapta a la pantalla de tu computadora.</p><small>También puedes ejecutar el proyecto localmente con Python usando el archivo iniciar_windows.bat.</small></div></article>
+    </div>
+  </section>
+
+  <section class="hero">
+    <div><span class="eyebrow">HERRAMIENTA PRÁCTICA</span><h1>Analiza estructuras<br><em>sin complicarte.</em></h1><p>Una herramienta práctica para salir de dudas en análisis preliminares. Ingresa la geometría, los apoyos y las cargas; consulta reacciones, esfuerzos internos, deformaciones y gráficas explicadas.</p></div>
+    <div class="hero-card"><div class="hero-number">2D</div><b>Cálculo estructural</b><small>Método matricial de rigidez directa</small></div>
+  </section>
+
+  <section class="analysis-layout" aria-label="Configuración del análisis">
+    <div class="panel inputs">
+      <div class="panel-head"><div><span class="eyebrow">PASO 1</span><h2>¿Qué estructura analizarás?</h2></div></div>
+      <nav class="tabs"><button class="tab active" data-kind="beam">Viga</button><button class="tab" data-kind="column">Columna</button><button class="tab" data-kind="frame">Pórtico</button></nav>
+      <div class="form-section"><h3 id="form-title">Datos de la viga</h3><p class="helper">Completa las dimensiones y las cargas. Las unidades están indicadas en cada campo.</p><div id="fields" class="field-grid"></div></div>
+      <details class="advanced-inputs"><summary>Propiedades del material y la sección</summary>
+        <p class="helper">Si no conoces estos valores, puedes conservar los valores de ejemplo. Para un análisis real debes ingresar propiedades de tu elemento.</p>
+        <div class="field-grid two-col">
+          <label>Material de referencia<select id="material"><option value="steel">Acero (E = 200 000 000 kN/m²)</option><option value="concrete">Concreto (E = 25 000 000 kN/m²)</option><option value="custom">Personalizado</option></select><small>Valores orientativos; usa las propiedades reales del material.</small></label>
+          <label>Módulo de elasticidad E (kN/m²)<input id="E" type="number" value="200000000" min="1" step="any"><small>Modifica este valor si conoces el módulo específico.</small></label>
+          <label>Tipo de sección<select id="section"><option value="rect">Rectangular</option><option value="circ">Circular maciza</option><option value="custom">Ingresar A e I directamente</option></select></label>
+        </div>
+        <div id="section-extra" class="field-grid two-col">
+          <label id="dim1-label">Ancho b (m)<input id="b" type="number" value="0.20" min="0.0001" step="any"></label>
+          <label id="dim2-label">Alto h (m)<input id="h" type="number" value="0.40" min="0.0001" step="any"></label>
+        </div>
+        <div id="direct-props" class="field-grid two-col hidden"><label>Área A (m²)<input id="A" type="number" value="0.02" min="0.0000001" step="any"></label><label>Inercia I (m⁴)<input id="I" type="number" value="0.00008" min="0.0000000001" step="any"></label></div>
+        <div class="note">Para sección rectangular: A = b × h e I = b × h³ / 12. Para sección circular maciza: A = πd²/4 e I = πd⁴/64.</div>
+      </details>
+      <button id="analyze" class="primary">Calcular estructura <span>→</span></button><p id="error" class="error" role="alert"></p>
+    </div>
+    <div class="panel model-panel">
+      <div class="panel-head"><div><span class="eyebrow">VISTA PREVIA</span><h2>Tu modelo estructural</h2></div></div>
+      <div id="model-view" class="model-view"><div class="placeholder">Selecciona una estructura para visualizarla.</div></div>
+      <div class="legend"><span><i class="lg-load"></i> Cargas</span><span><i class="lg-support"></i> Apoyos</span><span><i class="lg-member"></i> Elementos</span></div>
+      <div class="unit-grid"><div><b>Fuerza</b><span>kN</span></div><div><b>Longitud</b><span>m</span></div><div><b>Momento</b><span>kN·m</span></div><div><b>Giro</b><span>rad</span></div></div>
+      <div class="note">El esquema es una representación del modelo y no está a escala exacta. Verifica siempre los datos ingresados.</div>
+    </div>
+  </section>
+
+  <section id="results" class="results hidden">
+    <div class="section-title"><div><span class="eyebrow">PASO 2</span><h2>Resultados de tu estructura</h2><p id="result-caption">Resumen del análisis calculado.</p></div><span class="success" id="solve-status">✓ Análisis resuelto</span></div>
+    <div id="diagnosis" class="diagnosis-card"></div>
+    <h3 class="subsection-title">Resultados principales</h3>
+    <div id="kpis" class="kpis"></div>
+
+    <div class="panel charts-panel"><div class="panel-head"><div><span class="eyebrow">FUERZAS INTERNAS</span><h2>Diagramas de la estructura</h2></div></div>
+      <p class="chart-intro">Los diagramas muestran cómo cambian las fuerzas internas a lo largo de cada elemento. La posición x se mide desde el inicio del elemento.</p>
+      <div class="diagram-guide"><article><b>N · Fuerza axial</b><p>Indica tracción o compresión a lo largo del elemento.</p></article><article><b>V · Fuerza cortante</b><p>Indica la fuerza interna transversal en cada sección.</p></article><article><b>M · Momento flector</b><p>Indica la tendencia a doblar el elemento. Sus valores altos señalan zonas de mayor flexión.</p></article></div>
+      <div id="charts"></div>
+    </div>
+
+    <div class="result-grid">
+      <div class="panel"><div class="panel-head"><div><span class="eyebrow">APOYOS</span><h3>Reacciones</h3></div></div><p class="helper">Fuerzas y momentos que aparecen en los apoyos para equilibrar las cargas.</p><div id="reactions"></div></div>
+      <div class="panel"><div class="panel-head"><div><span class="eyebrow">NUDOS</span><h3>Desplazamientos</h3></div></div><p class="helper">Movimiento horizontal, vertical y giro de cada nodo.</p><div id="displacements"></div></div>
+    </div>
+
+    <div class="panel"><div class="panel-head"><div><span class="eyebrow">DEFORMACIÓN</span><h2>¿Cuánto se mueve la estructura?</h2></div></div><p class="chart-intro">La línea naranja representa la forma deformada amplificada para que puedas verla. La amplificación es visual; los valores numéricos se muestran en unidades reales.</p><div id="deformed-shape" class="deformed-shape"></div><div id="deformation-summary"></div></div>
+
+    <div class="panel"><div class="panel-head"><div><span class="eyebrow">INTERPRETACIÓN</span><h2>¿Qué significan los resultados?</h2></div></div><div id="interpretation" class="interpretation-cards"></div></div>
+
+    <details class="advanced-results"><summary>Ver análisis avanzado (matrices y diagnóstico numérico)</summary>
+      <div id="matrix-summary"></div>
+      <details class="matrix-details"><summary>Ver matriz global [K], fuerzas [F] y desplazamientos [D]</summary><div id="global-matrices"></div></details>
+      <details class="matrix-details"><summary>Ver matriz reducida [Kff] y fuerzas reducidas [Ff]</summary><div id="reduced-matrices"></div></details>
+    </details>
+    <div class="disclaimer"><b>Importante:</b> “Análisis resuelto” y “equilibrio verificado” no significan que la estructura sea segura. Esta herramienta de apoyo académico realiza análisis lineal elástico 2D; no reemplaza el diseño normativo ni las verificaciones profesionales de resistencia, servicio, pandeo, conexiones o sismo.</div>
+  </section>
+  <footer>ANALIZADOR ESTRUCTURAL PRO · EDICIÓN FINAL 1.0 · HERRAMIENTA DE APOYO ACADÉMICO</footer>
+</main>
+<script src="{{ url_for('static', filename='js/main.js') }}"></script><script src="{{ url_for('static', filename='js/pwa.js') }}"></script>
+</body></html>

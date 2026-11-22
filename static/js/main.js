@@ -1,99 +1,196 @@
-const fields = document.getElementById("fields");
-const title = document.getElementById("page-title");
-const subtitle = document.getElementById("page-subtitle");
-const model = document.getElementById("model-visual");
-const results = document.getElementById("results");
-const errorBox = document.getElementById("error");
-let current = "beam";
-
+const $ = id => document.getElementById(id);
+let kind = "beam";
 const configs = {
-  beam: {
-    title: "Análisis de vigas",
-    subtitle: "Viga simplemente apoyada con carga puntual y carga distribuida en toda la luz.",
-    fields: [
-      ["L","Longitud de la viga (m)",6,"Longitud total."],
-      ["P","Carga puntual P (kN)",10,"Carga vertical hacia abajo."],
-      ["a","Distancia de la carga desde el apoyo A (m)",3,"Debe estar entre 0 y L."],
-      ["w","Carga distribuida w (kN/m)",0,"Actúa en toda la longitud."]
-    ],
-    sketch: beamSketch
-  },
-  column: {
-    title: "Análisis de columnas",
-    subtitle: "Columna en voladizo con carga axial y carga horizontal aplicada en la cabeza.",
-    fields: [
-      ["L","Altura de la columna (m)",3,"Altura desde el empotramiento."],
-      ["P","Carga axial P (kN)",100,"Carga de compresión positiva."],
-      ["H","Carga horizontal H (kN)",5,"Positiva hacia la derecha."]
-    ],
-    sketch: columnSketch
-  },
-  portal: {
-    title: "Análisis de pórticos",
-    subtitle: "Pórtico de un nivel y un vano con carga horizontal total.",
-    fields: [
-      ["H","Altura del pórtico (m)",3.5,"Altura de las columnas."],
-      ["B","Luz del pórtico (m)",5,"Distancia entre columnas."],
-      ["Q","Carga horizontal total Q (kN)",10,"Carga lateral de referencia."]
-    ],
-    sketch: portalSketch
-  }
+  beam: { title: "Datos de la viga", fields: [
+    ["L", "Longitud de la viga L (m)", 6],
+    ["support", "Tipo de apoyo", "simple", "select", [["simple","Simplemente apoyada"],["fixed","Empotrada en ambos extremos"],["cantilever","Voladizo"]]],
+    ["P", "Carga puntual P (kN)", 12], ["a", "Distancia de la carga desde la izquierda a (m)", 2], ["w", "Carga distribuida w (kN/m)", 0]
+  ]},
+  column: { title: "Datos de la columna", fields: [
+    ["H", "Altura de la columna H (m)", 3], ["P", "Carga axial vertical P (kN)", 20], ["Hload", "Carga horizontal en la parte superior (kN)", 5]
+  ]},
+  frame: { title: "Datos del pórtico", fields: [
+    ["L", "Distancia entre columnas L (m)", 6], ["H1", "Altura de columna izquierda H₁ (m)", 3],
+    ["support1", "Apoyo izquierdo", "fixed", "select", [["fixed","Empotrado"],["pinned","Articulado"],["roller","Rodillo vertical"]]],
+    ["H2", "Altura de columna derecha H₂ (m)", 3],
+    ["support2", "Apoyo derecho", "fixed", "select", [["fixed","Empotrado"],["pinned","Articulado"],["roller","Rodillo vertical"]]],
+    ["w", "Carga distribuida sobre la viga w (kN/m)", 10], ["Q", "Carga horizontal total Q (kN)", 20]
+  ]}
 };
 
-function fieldHTML(f) {
-  return `<div class="field"><label for="${f[0]}">${f[1]}</label><input id="${f[0]}" name="${f[0]}" type="number" step="any" value="${f[2]}" required><small>${f[3]}</small></div>`;
+function renderFields() {
+  const cfg = configs[kind];
+  $("form-title").textContent = cfg.title;
+  $("fields").innerHTML = cfg.fields.map(f => {
+    if (f[3] === "select") return `<label>${f[1]}<select id="${f[0]}">${f[4].map(o => `<option value="${o[0]}">${o[1]}</option>`).join("")}</select></label>`;
+    return `<label>${f[1]}<input id="${f[0]}" type="number" value="${f[2]}" step="any" required></label>`;
+  }).join("");
+  document.querySelectorAll(".tab").forEach(b => b.classList.toggle("active", b.dataset.kind === kind));
+  drawPreview();
 }
-function renderModule(kind) {
-  current = kind;
-  const c = configs[kind];
-  title.textContent = c.title;
-  subtitle.textContent = c.subtitle;
-  fields.innerHTML = c.fields.map(fieldHTML).join("");
-  model.innerHTML = c.sketch();
-  document.querySelectorAll(".nav").forEach(b => b.classList.toggle("active", b.dataset.kind === kind));
-  results.classList.add("hidden");
-  errorBox.classList.add("hidden");
-}
-function beamSketch(){return `<svg viewBox="0 0 600 270" role="img" aria-label="Viga simplemente apoyada"><line x1="80" y1="130" x2="520" y2="130" stroke="#1769d2" stroke-width="8" stroke-linecap="round"/><path d="M80 138 L62 164 L98 164 Z M520 138 L502 164 L538 164 Z" fill="#a9b5c4"/><path d="M80 164 H520" stroke="#a9b5c4" stroke-width="2"/><path d="M300 45 V112 M292 101 L300 113 L308 101" stroke="#f28a35" stroke-width="3" fill="none"/><text x="315" y="62" fill="#d97727" font-size="14">P</text><path d="M80 88 V108 M190 88 V108 M300 88 V108 M410 88 V108 M520 88 V108" stroke="#f28a35" stroke-width="2"/><path d="M80 88 H520 M80 88 l10 -6 M80 88 l10 6 M520 88 l-10 -6 M520 88 l-10 6" stroke="#f28a35" stroke-width="2" fill="none"/><text x="285" y="76" fill="#d97727" font-size="13">w</text><text x="70" y="190" fill="#64748b" font-size="12">A</text><text x="515" y="190" fill="#64748b" font-size="12">B</text><text x="290" y="215" fill="#64748b" font-size="13">L</text></svg>`}
-function columnSketch(){return `<svg viewBox="0 0 600 270" role="img" aria-label="Columna en voladizo"><rect x="245" y="205" width="110" height="10" rx="2" fill="#a9b5c4"/><path d="M270 205 V65 H330 V205" fill="#dcecff" stroke="#1769d2" stroke-width="4"/><path d="M300 25 V55 M292 45 L300 57 L308 45" stroke="#f28a35" stroke-width="3" fill="none"/><text x="315" y="34" fill="#d97727" font-size="14">P</text><path d="M330 85 H405 M393 77 L405 85 L393 93" stroke="#f28a35" stroke-width="3" fill="none"/><text x="412" y="90" fill="#d97727" font-size="14">H</text><text x="365" y="145" fill="#64748b" font-size="13">L</text><text x="300" y="239" text-anchor="middle" fill="#64748b" font-size="12">Empotramiento</text></svg>`}
-function portalSketch(){return `<svg viewBox="0 0 600 270" role="img" aria-label="Pórtico de un nivel"><path d="M170 210 V65 H430 V210" fill="none" stroke="#1769d2" stroke-width="8" stroke-linejoin="round"/><path d="M135 210 H205 M395 210 H465" stroke="#a9b5c4" stroke-width="7"/><path d="M430 95 H505 M493 87 L505 95 L493 103" stroke="#f28a35" stroke-width="3" fill="none"/><text x="510" y="99" fill="#d97727" font-size="14">Q</text><text x="300" y="48" text-anchor="middle" fill="#64748b" font-size="13">B</text><text x="145" y="135" fill="#64748b" font-size="13">H</text><text x="300" y="239" text-anchor="middle" fill="#64748b" font-size="12">Bases empotradas · idealización simétrica</text></svg>`}
-document.querySelectorAll(".nav").forEach(b => b.addEventListener("click", () => renderModule(b.dataset.kind)));
 
-document.getElementById("analysis-form").addEventListener("submit", async (ev) => {
-  ev.preventDefault();
-  errorBox.classList.add("hidden");
-  const payload = {kind: current};
-  configs[current].fields.forEach(f => payload[f[0]] = Number(document.getElementById(f[0]).value));
-  const button = ev.target.querySelector("button");
-  button.disabled = true; button.textContent = "Calculando...";
-  try {
-    const response = await fetch("/api/analyze", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
-    const data = await response.json();
-    if (!response.ok || !data.ok) throw new Error(data.error || "No se pudo realizar el análisis.");
-    showResults(data.result);
-  } catch (err) {
-    errorBox.textContent = err.message;
-    errorBox.classList.remove("hidden");
-  } finally {
-    button.disabled = false; button.innerHTML = 'Calcular esfuerzos <span>→</span>';
+document.querySelectorAll(".tab").forEach(btn => btn.addEventListener("click", () => {
+  kind = btn.dataset.kind;
+  renderFields();
+  $("results").classList.add("hidden");
+  $("error").textContent = "";
+}));
+
+function num(id, fallback = 0) { const el = $(id); return el ? Number(el.value) : fallback; }
+function fmt(value, digits = 4) { return Number(value || 0).toLocaleString("es-PE", { maximumFractionDigits: digits, minimumFractionDigits: 0 }); }
+function getData() {
+  const d = { kind, E: num("E", 200000000) };
+  configs[kind].fields.forEach(f => { const el = $(f[0]); if (el) d[f[0]] = f[3] === "select" ? el.value : Number(el.value); });
+  const section = $("section").value;
+  if (section === "rect") {
+    const b = num("b"), h = num("h");
+    if (b <= 0 || h <= 0) throw Error("El ancho y el alto de la sección deben ser mayores que cero.");
+    d.A = b * h; d.I = b * Math.pow(h, 3) / 12;
+  } else if (section === "circ") {
+    const dia = num("b");
+    if (dia <= 0) throw Error("El diámetro debe ser mayor que cero.");
+    d.A = Math.PI * dia * dia / 4; d.I = Math.PI * Math.pow(dia, 4) / 64;
+  } else {
+    d.A = num("A"); d.I = num("I");
   }
-});
-
-function showResults(r) {
-  results.classList.remove("hidden");
-  document.getElementById("result-kind").textContent = r.kind;
-  document.getElementById("reactions").innerHTML = r.reactions.map(x =>
-    `<div class="reaction"><span>${x.label}</span><strong>${x.value.toFixed(3)}</strong><small>${r.units.force} o ${r.units.moment}</small></div>`
-  ).join("");
-  document.getElementById("charts").innerHTML = r.charts.map((c,i) =>
-    `<div class="chart-card"><h3>${c.name}</h3><div id="chart-${i}" class="chart"></div></div>`
-  ).join("");
-  r.charts.forEach((c,i) => {
-    Plotly.newPlot(`chart-${i}`, [{x:c.x,y:c.y,type:"scatter",mode:"lines",line:{color:"#1769d2",width:3},fill:"tozeroy",fillcolor:"rgba(23,105,210,.10)"}],
-      {margin:{l:55,r:20,t:15,b:45},paper_bgcolor:"#fff",plot_bgcolor:"#fff",xaxis:{title:"Posición (m)",gridcolor:"#edf1f6"},yaxis:{title:c.unit,gridcolor:"#edf1f6"},font:{family:"Arial",color:"#53657c"},showlegend:false},
-      {responsive:true,displayModeBar:false});
-  });
-  document.getElementById("notes").innerHTML = `<b>Hipótesis y alcance del modelo</b><ul>${r.notes.map(n=>`<li>${n}</li>`).join("")}</ul>`;
-  results.scrollIntoView({behavior:"smooth",block:"start"});
+  if (Object.entries(d).some(([,v]) => typeof v === "number" && !Number.isFinite(v))) throw Error("Hay un dato numérico vacío o no válido. Revísalo.");
+  if (d.E <= 0 || d.A <= 0 || d.I <= 0) throw Error("E, A e I deben ser mayores que cero. Revisa las propiedades de material y sección.");
+  if (kind === "beam" && (d.L <= 0 || d.a < 0 || d.a > d.L)) throw Error("La longitud debe ser positiva y la carga puntual debe estar entre 0 y L.");
+  if (kind === "column" && d.H <= 0) throw Error("La altura de la columna debe ser mayor que cero.");
+  if (kind === "frame" && (d.L <= 0 || d.H1 <= 0 || d.H2 <= 0)) throw Error("La luz y las dos alturas deben ser mayores que cero.");
+  return d;
 }
-renderModule("beam");
+
+function drawPreview() {
+  let svg = "";
+  if (kind === "beam") {
+    const L = Math.max(num("L", 6), .01), a = Math.max(0, Math.min(L, num("a", 2))), x = 70 + 480 * a / L;
+    const support = $("support")?.value || "simple";
+    const supportSvg = support === "simple"
+      ? `<path d="M70 155 L53 181 H87 Z M550 155 L533 181 H567 Z" fill="#183d60"/><path d="M53 185 H87 M533 185 H567" stroke="#183d60" stroke-width="2"/>`
+      : support === "fixed"
+        ? `<path d="M70 112 V178 M58 116 l12 8 m-12 4 l12 8 m-12 4 l12 8 m-12 4 l12 8 M550 112 V178 M538 116 l12 8 m-12 4 l12 8 m-12 4 l12 8 m-12 4 l12 8" stroke="#183d60" stroke-width="2.2" fill="none"/>`
+        : `<path d="M70 155 L53 181 H87 Z" fill="#183d60"/><path d="M53 185 H87 M550 155 V178 M538 185 H562 M538 192 H562" stroke="#183d60" stroke-width="2" fill="none"/>`;
+    svg = `<svg viewBox="0 0 620 270" width="100%" height="100%" role="img" aria-label="Viga con apoyos y cargas"><line x1="70" y1="145" x2="550" y2="145" stroke="#2185bd" stroke-width="9" stroke-linecap="round"/>${supportSvg}${num("P",12)>0?`<path d="M${x} 45 V125 l-7 -12 m7 12 l7 -12" fill="none" stroke="#d98735" stroke-width="3"/><text x="${x+12}" y="55" class="svg-label">P</text>`:""}${num("w",0)>0?Array.from({length:12},(_,i)=>{const xx=90+i*40;return `<path d="M${xx} 55 V120 l-5 -9 m5 9 l5 -9" stroke="#d98735" stroke-width="1.7" fill="none"/>`}).join("")+`<text x="310" y="40" class="svg-label">w</text>`:""}<text x="310" y="225" text-anchor="middle" class="svg-label">L = ${fmt(L,2)} m</text></svg>`;
+  } else if (kind === "column") {
+    svg = `<svg viewBox="0 0 620 270" width="100%" height="100%" role="img" aria-label="Columna en voladizo con cargas"><path d="M235 220 H385 M245 220 l-15 20 m35 -20 l-15 20 m35 -20 l-15 20 m35 -20 l-15 20 m35 -20 l-15 20" stroke="#183d60" stroke-width="2.5" fill="none"/><line x1="310" y1="220" x2="310" y2="45" stroke="#2185bd" stroke-width="10"/><path d="M310 18 V40 l-7 -10 m7 10 l7 -10" stroke="#d98735" stroke-width="3" fill="none"/><text x="327" y="25" class="svg-label">P</text><path d="M310 65 H435 l-10 -7 m10 7 l-10 7" stroke="#d98735" stroke-width="3" fill="none"/><text x="444" y="69" class="svg-label">H</text><text x="330" y="140" class="svg-label">H = ${fmt(num("H",3),2)} m</text></svg>`;
+  } else {
+    const left = Math.max(num("H1",3),.01), right = Math.max(num("H2",3),.01), yb = 220, scale = 135 / Math.max(left,right), yl = yb-left*scale, yr = yb-right*scale;
+    svg = `<svg viewBox="0 0 620 270" width="100%" height="100%" role="img" aria-label="Pórtico de un vano con dos columnas"><path d="M150 ${yb} V${yl} L470 ${yr} V${yb}" stroke="#2185bd" stroke-width="9" fill="none" stroke-linejoin="round"/><path d="M132 ${yb} h36 m-31 0 l-10 12 m22 -12 l-10 12 m22 -12 l-10 12 M452 ${yb} h36 m-31 0 l-10 12 m22 -12 l-10 12 m22 -12 l-10 12" stroke="#183d60" stroke-width="2" fill="none"/>${Array.from({length:7},(_,i)=>{const x=190+i*40,y=yl+(yr-yl)*(x-150)/320;return `<path d="M${x} ${y-32} V${y-9} l-5 -8 m5 8 l5 -8" stroke="#d98735" stroke-width="1.7" fill="none"/>`}).join("")}<text x="310" y="22" text-anchor="middle" class="svg-label">w</text><text x="310" y="258" text-anchor="middle" class="svg-label">L = ${fmt(num("L",6),2)} m</text><text x="115" y="${(yl+yb)/2}" text-anchor="end" class="svg-label">H₁ ${fmt(left,1)} m</text><text x="505" y="${(yr+yb)/2}" class="svg-label">H₂ ${fmt(right,1)} m</text></svg>`;
+  }
+  $("model-view").innerHTML = svg;
+}
+
+document.addEventListener("input", e => { if (e.target.closest("#fields") || ["b","h","E","A","I"].includes(e.target.id)) drawPreview(); });
+document.addEventListener("change", e => {
+  if (e.target.id === "section") updateSectionFields();
+  if (e.target.id === "material") updateMaterial();
+  if (e.target.closest("#fields")) drawPreview();
+});
+function updateMaterial() {
+  const material = $("material").value;
+  if (material === "steel") $("E").value = "200000000";
+  if (material === "concrete") $("E").value = "25000000";
+}
+$("E").addEventListener("input", () => { if ($("material").value !== "custom") $("material").value = "custom"; });
+
+function updateSectionFields() {
+  const type = $("section").value;
+  $("direct-props").classList.toggle("hidden", type !== "custom");
+  $("section-extra").classList.toggle("hidden", type === "custom");
+  $("dim1-label").firstChild.textContent = type === "circ" ? "Diámetro d (m)" : "Ancho b (m)";
+  $("dim2-label").classList.toggle("hidden", type === "circ");
+}
+
+function table(headers, rows) {
+  if (!rows.length) return "<p class='helper'>No hay datos para mostrar.</p>";
+  return `<div class="table-wrap"><table><thead><tr>${headers.map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(v=>`<td>${v}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+}
+function peak(elements, key) {
+  let best = { value: 0, element: elements.length ? elements[0].element : "—", x: 0, signed: 0 };
+  elements.forEach(e => e[key].forEach((v,i) => { if (Math.abs(v) > Math.abs(best.value)) best = {value: v, signed: v, element: e.element, x: e.x[i]}; }));
+  return best;
+}
+function renderResults(r, data) {
+  const elements = r.elements || [], pN=peak(elements,"N"), pV=peak(elements,"V"), pM=peak(elements,"M");
+  const maxDisp = Math.max(0,...(r.displacements||[]).map(n=>n.translation||0));
+  const maxDeflection = Math.max(0,...elements.map(e=>e.max_abs_transverse_deflection||0));
+  const maxRot = Math.max(0,...(r.displacements||[]).map(n=>Math.abs(n.rz||0)));
+  const dg = r.diagnosis || {}, eqOK = dg.equilibrium_ok === true;
+  $("result-caption").textContent = `${data.kind === "beam" ? "Viga" : data.kind === "column" ? "Columna" : "Pórtico"} · ${r.model_summary.nodes} nodos · ${r.model_summary.elements} elementos.`;
+  $("diagnosis").className = `diagnosis-card ${eqOK ? "" : "warn"}`;
+  $("diagnosis").innerHTML = `<b>${eqOK ? "✓ Análisis resuelto y equilibrio verificado" : "! Análisis resuelto: revisa el equilibrio"}</b><p>${eqOK ? "La suma de fuerzas horizontales y verticales, incluyendo las reacciones, está dentro de la tolerancia numérica." : "El residuo de equilibrio supera la tolerancia utilizada. Revisa el modelo antes de interpretar los resultados."} Esta comprobación es numérica: no determina si la estructura es segura ni si cumple una norma de diseño.</p>`;
+  $("kpis").innerHTML = [
+    ["Fuerza axial máxima |N|",Math.abs(pN.value),"kN",`Elemento ${pN.element} · x = ${fmt(pN.x,3)} m`],
+    ["Cortante máximo |V|",Math.abs(pV.value),"kN",`Elemento ${pV.element} · x = ${fmt(pV.x,3)} m`],
+    ["Momento máximo |M|",Math.abs(pM.value),"kN·m",`Elemento ${pM.element} · x = ${fmt(pM.x,3)} m`],
+    ["Desplazamiento nodal máximo",maxDisp,"m","Magnitud de traslación en los nodos"],
+    ["Flecha transversal máxima",maxDeflection,"m","Deformación a lo largo de los elementos"],
+    ["Rotación nodal máxima",maxRot,"rad","Giro absoluto máximo en los nodos"]
+  ].map(v=>`<div class="kpi"><span>${v[0]}</span><b>${fmt(v[1],7)}</b><small>${v[2]} · ${v[3]}</small></div>`).join("");
+
+  $("reactions").innerHTML = table(["Nodo","Fx (kN)","Fy (kN)","Mz (kN·m)"],(r.reactions||[]).map(x=>[x.node,fmt(x.Fx),fmt(x.Fy),fmt(x.Mz)]));
+  $("displacements").innerHTML = table(["Nodo","ux (m)","uy (m)","|u| (m)","rz (rad)"],(r.displacements||[]).map(x=>[x.node,fmt(x.ux,7),fmt(x.uy,7),fmt(x.translation,7),fmt(x.rz,7)]));
+  $("deformation-summary").innerHTML = `<div class="diagnosis-details"><div><b>Traslación nodal máxima</b><span>${fmt(maxDisp,8)} m</span></div><div><b>Flecha transversal máxima</b><span>${fmt(maxDeflection,8)} m</span></div><div><b>Rotación nodal máxima</b><span>${fmt(maxRot,8)} rad</span></div></div>`;
+
+  $("interpretation").innerHTML = [
+    ["Fuerza axial",`El mayor valor absoluto es ${fmt(Math.abs(pN.value),4)} kN en el elemento ${pN.element}, a ${fmt(pN.x,3)} m de su inicio. Según la convención del programa, N positivo representa tracción y N negativo representa compresión. El signo debe revisarse junto con el diagrama.`],
+    ["Fuerza cortante",`El mayor valor absoluto es ${fmt(Math.abs(pV.value),4)} kN en el elemento ${pV.element}, a ${fmt(pV.x,3)} m. Representa la acción interna transversal en la sección.`],
+    ["Momento flector",`El mayor valor absoluto es ${fmt(Math.abs(pM.value),4)} kN·m en el elemento ${pM.element}, a ${fmt(pM.x,3)} m. Esa es la ubicación donde el momento calculado alcanza su mayor magnitud.`],
+    ["Desplazamientos y deformación",`La mayor traslación nodal es ${fmt(maxDisp,7)} m y la flecha transversal máxima reportada es ${fmt(maxDeflection,7)} m. Compara estos valores con límites de servicio aplicables antes de evaluar un diseño.`],
+    ["Reacciones y equilibrio",eqOK?"Las reacciones equilibran las cargas aplicadas dentro de la tolerancia numérica del análisis.":"El equilibrio global no está dentro de la tolerancia. Revisa cargas, apoyos y geometría antes de usar estos resultados."],
+    ["Qué significa el resultado", "Los valores describen la respuesta del modelo matemático con las propiedades, apoyos y cargas ingresadas. Sirven como orientación preliminar para entender el comportamiento de la estructura, pero no equivalen a una aprobación de seguridad ni a una verificación normativa."]
+  ].map((v,i)=>`<article class="interpret-card"><span class="interpret-number">${String(i+1).padStart(2,"0")}</span><div><b>${v[0]}</b><p>${v[1]}</p></div></article>`).join("");
+
+  renderCharts(elements);
+  renderDeformed(r);
+  renderAdvanced(r);
+  $("results").classList.remove("hidden");
+  $("results").scrollIntoView({behavior:"smooth",block:"start"});
+}
+
+function renderCharts(elements) {
+  $("charts").innerHTML = elements.map(e=>`<div class="element-charts"><div class="element-heading"><b>Elemento ${e.element} · longitud ${fmt(e.length,3)} m</b></div>${[["N","Fuerza axial","kN"],["V","Fuerza cortante","kN"],["M","Momento flector","kN·m"]].map(([key,label,unit])=>`<div class="chart-pair"><div><div class="chart-caption"><b>${key} · ${label} (${unit})</b></div><div id="plot${key}${e.element}" class="chart"></div></div><div class="chart-explain">${key==="N"?"N positivo indica tracción y N negativo indica compresión, según la convención del programa.":key==="V"?"Los cambios de la curva muestran cómo varía el cortante a lo largo del elemento.":"Los valores de mayor magnitud identifican las zonas con mayor momento flector."}</div></div>`).join("")}</div>`).join("");
+  if (!window.Plotly) { $("charts").insertAdjacentHTML("afterbegin","<p class='helper'>No se pudo cargar el motor de gráficos. Comprueba tu conexión a internet.</p>"); return; }
+  elements.forEach(e=>[["N","Fuerza axial","kN"],["V","Fuerza cortante","kN"],["M","Momento flector","kN·m"]].forEach(([key,label,unit])=>{
+    const values=e[key], max=Math.max(...values.map(v=>Math.abs(v))), idx=values.findIndex(v=>Math.abs(v)===max), color=key==="M"?"#d98735":"#1976ad";
+    Plotly.newPlot(`plot${key}${e.element}`,[
+      {x:e.x,y:values,type:"scatter",mode:"lines",name:label,line:{color,width:2.7},fill:"tozeroy",fillcolor:key==="M"?"rgba(217,135,53,.12)":"rgba(25,118,173,.09)",hovertemplate:"x = %{x:.3f} m<br>Valor = %{y:.4f} "+unit+"<extra></extra>"},
+      {x:[e.x[idx]],y:[values[idx]],type:"scatter",mode:"markers",marker:{color:"#bd5146",size:8},hovertemplate:"Extremo<br>x = %{x:.3f} m<br>Valor = %{y:.4f} "+unit+"<extra></extra>"}
+    ],{margin:{l:55,r:12,t:8,b:40},height:205,showlegend:false,paper_bgcolor:"#fff",plot_bgcolor:"#fff",xaxis:{title:"Distancia x (m)",gridcolor:"#edf1f4",zeroline:false},yaxis:{title:unit,gridcolor:"#edf1f4",zeroline:true,zerolinecolor:"#8294a3"},font:{family:"Arial",size:10,color:"#61778b"}},{responsive:true,displaylogo:false,modeBarButtonsToRemove:["lasso2d","select2d"]});
+  }));
+}
+function renderDeformed(r) {
+  const elements=r.elements||[], coords=elements.flatMap(e=>e.deformed_x.map((x,i)=>[x,e.deformed_y[i]]));
+  if (!window.Plotly || !coords.length) { $("deformed-shape").textContent="No hay datos de deformada para mostrar."; return; }
+  const maxReal=Math.max(1e-12,...(r.displacements||[]).map(n=>n.translation||0),...elements.map(e=>e.max_abs_transverse_deflection||0),...elements.map(e=>e.max_abs_axial_displacement||0));
+  const span=Math.max(1,...coords.map(p=>Math.abs(p[0])),...coords.map(p=>Math.abs(p[1]))), amp=Math.min(100,Math.max(1,.18*span/maxReal));
+  const traces=[];
+  elements.forEach(e=>{
+    const ni=r.displacements[e.node_i-1],nj=r.displacements[e.node_j-1],c=(nj.x-ni.x)/e.length,s=(nj.y-ni.y)/e.length;
+    traces.push({x:[ni.x,nj.x],y:[ni.y,nj.y],mode:"lines+markers",type:"scatter",name:`Original ${e.element}`,line:{color:"#a6b3bd",width:4,dash:"dot"},marker:{size:5}});
+    traces.push({x:e.x.map((x,i)=>ni.x+c*x+amp*(c*e.local_axial_displacement[i]-s*e.local_transverse_displacement[i])),y:e.x.map((x,i)=>ni.y+s*x+amp*(s*e.local_axial_displacement[i]+c*e.local_transverse_displacement[i])),mode:"lines",type:"scatter",name:`Deformada ${e.element}`,line:{color:"#df8a35",width:3},hovertemplate:"X=%{x:.4f} m<br>Y=%{y:.4f} m<extra>Deformada amplificada</extra>"});
+  });
+  Plotly.newPlot("deformed-shape",traces,{margin:{l:45,r:15,t:12,b:40},height:320,paper_bgcolor:"#fff",plot_bgcolor:"#fff",xaxis:{title:"X (m)",scaleanchor:"y",gridcolor:"#edf1f4"},yaxis:{title:"Y (m)",gridcolor:"#edf1f4"},legend:{orientation:"h",y:-.25},annotations:[{xref:"paper",yref:"paper",x:1,y:1,text:`Amplificación gráfica ≈ ${fmt(amp,1)}×`,showarrow:false,xanchor:"right"}]},{responsive:true,displaylogo:false});
+}
+function renderAdvanced(r) {
+  const md=r.matrix_diagnostics||{};
+  $("matrix-summary").innerHTML=`<div class="diagnosis-details"><div><b>Grados de libertad</b><span>${md.ndof||0}</span></div><div><b>GDL libres</b><span>${md.free_dof||0}</span></div><div><b>Rango de K reducida</b><span>${md.rank_reduced||0}</span></div><div><b>Número de condición</b><span>${fmt(md.condition_number,5)}</span></div><div><b>Energía de deformación</b><span>${fmt(md.strain_energy_kN_m,6)} kN·m</span></div></div><p class="helper">El rango completo de la matriz reducida es necesario para una solución única. El número de condición ayuda a identificar posibles sensibilidades numéricas.</p>`;
+  const matrixTable=(name,mat)=>`<h4>${name}</h4>${table(["Fila",...mat.map((_,i)=>"GDL "+(i+1))],mat.map((row,i)=>[i+1,...row.map(v=>fmt(v,4))]))}`;
+  const vecTable=(name,vec)=>`<h4>${name}</h4>${table(["GDL","Valor"],vec.map((v,i)=>[i+1,fmt(v,8)]))}`;
+  $("global-matrices").innerHTML=matrixTable("Matriz global [K]",md.K_global||[])+vecTable("Vector global [F]",md.F_global||[])+vecTable("Desplazamientos globales [D]",md.D_global||[]);
+  $("reduced-matrices").innerHTML=matrixTable("Matriz reducida [Kff]",md.K_reduced||[])+vecTable("Vector reducido [Ff]",md.F_reduced||[]);
+}
+
+$("section").addEventListener("change",updateSectionFields);
+$("analyze").addEventListener("click",async()=>{
+  $("error").textContent=""; const button=$("analyze"); button.disabled=true; button.textContent="Calculando…";
+  try {
+    const data=getData();
+    const response=await fetch("/api/analyze",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});
+    const result=await response.json(); if(!response.ok) throw Error(result.error||"No se pudo completar el análisis.");
+    renderResults(result,data);
+  } catch(error) { $("error").textContent=error.message; }
+  finally { button.disabled=false; button.innerHTML='Calcular estructura <span>→</span>'; }
+});
+renderFields(); updateSectionFields(); updateMaterial();

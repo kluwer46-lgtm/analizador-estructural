@@ -1,31 +1,83 @@
-# Analizador Estructural Web
+# Analizador Estructural Pro — Edición final 1.0
 
-Aplicación académica Flask para explorar:
-- Viga simplemente apoyada con una carga puntual y carga uniformemente distribuida en toda la luz.
-- Columna en voladizo con carga axial y carga horizontal en la cabeza.
-- Pórtico de un nivel y un vano mediante una idealización didáctica de reparto simétrico de carga lateral.
+Herramienta web sencilla de apoyo académico para realizar análisis estructurales preliminares de **vigas, columnas y pórticos planos 2D**. La idea del proyecto es ayudar a obtener una primera lectura del comportamiento estructural sin la complejidad de un software profesional de diseño.
 
-## Requisitos
-- Python 3.10 o superior
-- Conexión a internet para cargar Plotly desde su CDN (los cálculos se ejecutan localmente).
+## ¿Qué permite hacer?
 
-## Instalación en Windows
-1. Extrae el ZIP.
-2. Abre la carpeta `analisis_estructural_web` en Visual Studio Code.
-3. Abre Terminal > New Terminal.
-4. Ejecuta:
+- **Vigas:** modelos simplemente apoyados, empotrados en ambos extremos y en voladizo; carga puntual y carga distribuida uniforme.
+- **Columnas:** columna vertical en voladizo, con carga axial y carga horizontal en el extremo superior.
+- **Pórticos:** pórtico plano de un vano y un nivel, con dos columnas, uniones rígidas, alturas y apoyos configurables, carga distribuida en la viga y carga horizontal repartida en los nudos superiores.
+- Mostrar reacciones, desplazamientos nodales, fuerza axial (N), cortante (V), momento flector (M), deformada y una interpretación en lenguaje sencillo.
+- Verificar el equilibrio numérico global de fuerzas y momentos.
+- Consultar matrices y diagnósticos numéricos en un apartado avanzado opcional.
 
-```powershell
-py -m venv .venv
-.venv\Scripts\activate
-python -m pip install -r requirements.txt
-python app.py
+## Materiales y secciones
+
+En las propiedades avanzadas se ofrecen módulos de elasticidad de referencia para acero (200 000 000 kN/m²) y concreto (25 000 000 kN/m²), además de un valor personalizado. Son valores orientativos: deben sustituirse por las propiedades correspondientes al material real y al proyecto.
+
+Se pueden definir secciones rectangulares, circulares macizas o ingresar directamente el área A y la inercia I:
+
+- Rectangular: A = b·h; I = b·h³/12.
+- Circular maciza: A = πd²/4; I = πd⁴/64.
+
+## Unidades
+
+| Magnitud | Unidad |
+|---|---|
+| Fuerza | kN |
+| Longitud | m |
+| Momento | kN·m |
+| Módulo E | kN/m² |
+| Área A | m² |
+| Inercia I | m⁴ |
+| Desplazamiento | m |
+| Giro | rad |
+
+## Método de cálculo y alcance
+
+El motor utiliza el método matricial de rigidez directa con elementos de pórtico Euler–Bernoulli 2D, tres grados de libertad por nodo (ux, uy, rz), material elástico lineal y análisis de primer orden con pequeñas deformaciones. Se resuelve el sistema de rigidez reducido y se recuperan las reacciones y fuerzas internas.
+
+Convención de signos del diagrama axial: **N positivo = tracción; N negativo = compresión**. Los signos de cortante y momento dependen de los ejes locales del elemento y deben leerse junto con el esquema.
+
+## Límites importantes
+
+Esta aplicación es una herramienta de apoyo académico y de estimación preliminar. **No certifica la seguridad de una estructura y no reemplaza el criterio ni la revisión de un ingeniero estructural.** No realiza diseño normativo completo ni verifica de forma integral resistencia de concreto o acero, cuantías de refuerzo, interacción P-M, pandeo real, efectos P-Delta, imperfecciones, conexiones, flechas admisibles, combinaciones normativas, análisis sísmico ni comportamiento tridimensional. El modelo de pórtico es únicamente de un vano y un nivel. Las propiedades se consideran constantes en cada elemento.
+
+El equilibrio numérico verificado solo indica que las cargas y reacciones del modelo se equilibran dentro de una tolerancia; **no significa que el elemento sea resistente o seguro**. Contrasta los resultados con ejercicios de referencia y solicita revisión profesional antes de cualquier aplicación en una obra real.
+
+## Ejecutar en Windows
+
+1. Instala Python 3.10 o superior.
+2. Extrae el ZIP y abre la carpeta `analizador_estructural_avanzado`.
+3. Haz doble clic en `iniciar_windows.bat` (o abre CMD en esa carpeta y ejecuta los comandos siguientes).
+
+```bat
+py -m venv venv
+venv\Scripts\activate
+pip install -r requirements.txt
+py app.py
 ```
 
-5. Abre http://127.0.0.1:5000 en el navegador.
+4. Abre `http://127.0.0.1:5000` en el navegador.
 
-Si `py` no funciona, prueba `python` en su lugar.
+El primer inicio requiere internet para instalar las dependencias. El navegador también necesita internet para cargar las gráficas Plotly desde su CDN. Los cálculos se ejecutan en el servidor Flask.
 
-## Alcance y advertencias
-Esta es una primera versión didáctica, no un software profesional de diseño estructural.
-El módulo de pórticos usa una idealización simplificada y NO es un solucionador general de pórticos. No usar resultados para construcción, diseño o seguridad de estructuras. Antes de ampliar el sistema se debe implementar y validar un método de rigidez matricial 2D general con propiedades EI/EA, conectividad, apoyos, cargas nodales y distribuidas, liberaciones y comprobaciones independientes.
+## Pruebas de referencia
+
+Se incluye `tests/test_solver.py` con tres comprobaciones: viga simplemente apoyada con carga puntual centrada, columna en voladizo con carga axial y horizontal, y equilibrio de un pórtico de un vano. Con las dependencias instaladas, ejecuta `python -m unittest discover -s tests`.
+
+## Publicación web
+
+La aplicación se puede desplegar en un servicio compatible con Python usando `gunicorn app:app`. El archivo `requirements.txt` contiene las dependencias. En Render, configura el comando de inicio como:
+
+```bash
+gunicorn app:app
+```
+
+## Instalación en celular
+
+La aplicación incluye manifiesto y service worker para instalarse como PWA cuando esté publicada mediante HTTPS. En Android se puede usar Chrome → Instalar aplicación. En iPhone/iPad se abre con Safari → Compartir → Añadir a pantalla de inicio. La interfaz puede quedar en caché, pero los cálculos requieren conexión con el servidor.
+
+## API
+
+Se conservan `POST /api/analyze` para los tres modelos guiados y `POST /api/analyze-model` para modelos 2D personalizados. En el endpoint personalizado, los índices de nodos empiezan en cero y cada apoyo define `[ux, uy, rz]` con 1 para restringido y 0 para libre.
