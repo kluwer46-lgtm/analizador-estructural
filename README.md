@@ -81,3 +81,15 @@ La aplicación incluye manifiesto y service worker para instalarse como PWA cuan
 ## API
 
 Se conservan `POST /api/analyze` para los tres modelos guiados y `POST /api/analyze-model` para modelos 2D personalizados. En el endpoint personalizado, los índices de nodos empiezan en cero y cada apoyo define `[ux, uy, rz]` con 1 para restringido y 0 para libre.
+
+
+## Actualización 3.1
+- Selector independiente de unidades para cargas puntuales (kN, N, kgf, tf).
+- Selector independiente de unidades para cargas distribuidas (kN/m, N/m, kgf/m, tf/m).
+- Conversión automática a las unidades internas del motor (kN y kN/m) antes de resolver.
+- En pórticos, los apoyos se muestran como Empotrado, Fijo (articulado) y Móvil (rodillo).
+- Ajustes de diseño responsive para pantallas de celular: formularios, navegación, resultados y tablas adaptables.
+
+**Nota sobre apoyos:** en el modelo 2D actual, el apoyo móvil corresponde a un rodillo sobre una base horizontal: restringe el desplazamiento vertical y permite el horizontal. El apoyo fijo articulado restringe las traslaciones y permite el giro.
+
+**Alcance:** esta actualización mejora la entrada de unidades y la visualización móvil; no constituye una certificación normativa ni valida por sí sola el uso del programa para diseño de estructuras reales.

@@ -4,17 +4,17 @@ const configs = {
   beam: { title: "Datos de la viga", fields: [
     ["L", "Longitud de la viga L (m)", 6],
     ["support", "Tipo de apoyo", "simple", "select", [["simple","Simplemente apoyada"],["fixed","Empotrada en ambos extremos"],["cantilever","Voladizo"]]],
-    ["P", "Carga puntual P (kN)", 12], ["a", "Distancia de la carga desde la izquierda a (m)", 2], ["w", "Carga distribuida w (kN/m)", 0]
+    ["P", "Carga puntual P", 12], ["a", "Distancia de la carga desde la izquierda a (m)", 2], ["w", "Carga distribuida w", 0]
   ]},
   column: { title: "Datos de la columna", fields: [
-    ["H", "Altura de la columna H (m)", 3], ["P", "Carga axial vertical P (kN)", 20], ["Hload", "Carga horizontal en la parte superior (kN)", 5]
+    ["H", "Altura de la columna H (m)", 3], ["P", "Carga axial vertical P", 20], ["Hload", "Carga horizontal en la parte superior", 5]
   ]},
   frame: { title: "Datos del pórtico", fields: [
     ["L", "Distancia entre columnas L (m)", 6], ["H1", "Altura de columna izquierda H₁ (m)", 3],
-    ["support1", "Apoyo izquierdo", "fixed", "select", [["fixed","Empotrado"],["pinned","Articulado"],["roller","Rodillo vertical"]]],
+    ["support1", "Apoyo izquierdo", "fixed", "select", [["fixed","Empotrado"],["pinned","Fijo (articulado)"],["roller","Móvil (rodillo horizontal)"]]],
     ["H2", "Altura de columna derecha H₂ (m)", 3],
-    ["support2", "Apoyo derecho", "fixed", "select", [["fixed","Empotrado"],["pinned","Articulado"],["roller","Rodillo vertical"]]],
-    ["w", "Carga distribuida sobre la viga w (kN/m)", 10], ["Q", "Carga horizontal total Q (kN)", 20]
+    ["support2", "Apoyo derecho", "fixed", "select", [["fixed","Empotrado"],["pinned","Fijo (articulado)"],["roller","Móvil (rodillo horizontal)"]]],
+    ["w", "Carga distribuida sobre la viga w", 10], ["Q", "Carga horizontal total Q", 20]
   ]}
 };
 
@@ -26,6 +26,7 @@ function renderFields() {
     return `<label>${f[1]}<input id="${f[0]}" type="number" value="${f[2]}" step="any" required></label>`;
   }).join("");
   document.querySelectorAll(".tab").forEach(b => b.classList.toggle("active", b.dataset.kind === kind));
+  refreshLoadLabels();
   drawPreview();
 }
 
@@ -35,12 +36,37 @@ document.querySelectorAll(".tab").forEach(btn => btn.addEventListener("click", (
   $("results").classList.add("hidden");
   $("error").textContent = "";
 }));
+$("force-unit").addEventListener("change", refreshLoadLabels);
+$("line-unit").addEventListener("change", refreshLoadLabels);
 
 function num(id, fallback = 0) { const el = $(id); return el ? Number(el.value) : fallback; }
 function fmt(value, digits = 4) { return Number(value || 0).toLocaleString("es-PE", { maximumFractionDigits: digits, minimumFractionDigits: 0 }); }
+const FORCE_TO_KN = { kN: 1, N: 0.001, kgf: 0.00980665, tf: 9.80665 };
+const LINE_TO_KN_M = { "kN/m": 1, "N/m": 0.001, "kgf/m": 0.00980665, "tf/m": 9.80665 };
+function chosenUnit(id, fallback) { return $(id)?.value || fallback; }
+function refreshLoadLabels() {
+  const fu = chosenUnit("force-unit", "kN");
+  const wu = chosenUnit("line-unit", "kN/m");
+  document.querySelectorAll("#fields label").forEach(label => {
+    const input = label.querySelector("input");
+    if (!input) return;
+    if (!label.dataset.baseLabel) {
+      label.dataset.baseLabel = label.childNodes[0]?.textContent?.trim() || "";
+    }
+    const id = input.id;
+    const unit = id === "w" ? wu : (["P", "Hload", "Q"].includes(id) ? fu : "");
+    const textNode = [...label.childNodes].find(n => n.nodeType === Node.TEXT_NODE);
+    if (textNode && unit) textNode.textContent = `${label.dataset.baseLabel} (${unit})`;
+  });
+}
 function getData() {
   const d = { kind, E: num("E", 200000000) };
   configs[kind].fields.forEach(f => { const el = $(f[0]); if (el) d[f[0]] = f[3] === "select" ? el.value : Number(el.value); });
+  // El solucionador usa kN y kN/m internamente. Convertimos solo la copia enviada al motor.
+  const forceFactor = FORCE_TO_KN[chosenUnit("force-unit", "kN")];
+  const lineFactor = LINE_TO_KN_M[chosenUnit("line-unit", "kN/m")];
+  ["P", "Hload", "Q"].forEach(id => { if (typeof d[id] === "number") d[id] *= forceFactor; });
+  if (typeof d.w === "number") d.w *= lineFactor;
   const section = $("section").value;
   if (section === "rect") {
     const b = num("b"), h = num("h");

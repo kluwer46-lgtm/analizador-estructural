@@ -2,17 +2,17 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#123f66"><meta name="description" content="Analizador Estructural Pro · Edición final: análisis claro de vigas, columnas y pórticos 2D.">
+<meta name="theme-color" content="#123f66"><meta name="description" content="Analizador Estructural Pro · Versión 3.1: análisis claro de vigas, columnas y pórticos 2D.">
 <link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
 <link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/icon-192.png') }}">
-<title>Analizador Estructural Pro · Edición final</title>
+<title>Analizador Estructural Pro · Versión 3.1</title>
 <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
 <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
 </head>
 <body>
 <header class="topbar">
-  <a class="brand" href="#inicio" aria-label="Analizador Estructural, inicio"><span class="brand-mark">AE</span><span><b>ANALIZADOR ESTRUCTURAL</b><small>EDICIÓN FINAL · ANÁLISIS 2D</small></span></a>
-  <div class="top-right"><span class="status-dot"></span> Motor de cálculo <span class="version">Final 1.0</span></div>
+  <a class="brand" href="#inicio" aria-label="Analizador Estructural, inicio"><span class="brand-mark">AE</span><span><b>ANALIZADOR ESTRUCTURAL</b><small>VERSIÓN 3.1 · ANÁLISIS 2D</small></span></a>
+  <div class="top-right"><span class="status-dot"></span> Motor de cálculo <span class="version">v3.1</span></div>
 </header>
 <main class="wrap" id="inicio">
   <section class="download-hub">
@@ -32,7 +32,16 @@
     <div class="panel inputs">
       <div class="panel-head"><div><span class="eyebrow">PASO 1</span><h2>¿Qué estructura analizarás?</h2></div></div>
       <nav class="tabs"><button class="tab active" data-kind="beam">Viga</button><button class="tab" data-kind="column">Columna</button><button class="tab" data-kind="frame">Pórtico</button></nav>
-      <div class="form-section"><h3 id="form-title">Datos de la viga</h3><p class="helper">Completa las dimensiones y las cargas. Las unidades están indicadas en cada campo.</p><div id="fields" class="field-grid"></div></div>
+      <div class="form-section"><h3 id="form-title">Datos de la viga</h3><p class="helper">Completa las dimensiones y las cargas. Las unidades están indicadas en cada campo.</p><div class="load-unit-controls" aria-label="Unidades de carga">
+          <label>Unidad de cargas puntuales
+            <select id="force-unit"><option value="kN">kN</option><option value="N">N</option><option value="kgf">kgf</option><option value="tf">tf</option></select>
+          </label>
+          <label>Unidad de cargas distribuidas
+            <select id="line-unit"><option value="kN/m">kN/m</option><option value="N/m">N/m</option><option value="kgf/m">kgf/m</option><option value="tf/m">tf/m</option></select>
+          </label>
+        </div>
+        <p class="helper unit-explain">Elige la unidad en la que deseas ingresar las cargas. El programa convierte los valores internamente a kN y kN/m.</p>
+        <div id="fields" class="field-grid"></div></div>
       <details class="advanced-inputs"><summary>Propiedades del material y la sección</summary>
         <p class="helper">Si no conoces estos valores, puedes conservar los valores de ejemplo. Para un análisis real debes ingresar propiedades de tu elemento.</p>
         <div class="field-grid two-col">
