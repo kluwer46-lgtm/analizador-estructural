@@ -2,7 +2,7 @@
   "id": "/",
   "name": "Analizador Estructural Pro - Edición final",
   "short_name": "Analizador AE",
-  "description": "Herramienta práctica de análisis preliminar 2D de vigas, columnas y pórticos.",
+  "description": "Herramienta educativa de análisis estructural plano 2D de vigas, columnas y pórticos.",
   "lang": "es-PE",
   "start_url": "/",
   "scope": "/",

@@ -1,6 +1,5 @@
-const CACHE_NAME = "analizador-estructural-final-1-0-shell-v1";
+const CACHE_NAME = "analizador-estructural-v3-7-auth-ui-feedback-v1";
 const APP_SHELL = [
-  "/",
   "/static/css/styles.css",
   "/static/js/main.js",
   "/static/js/pwa.js",
@@ -21,10 +20,10 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (request.method !== "GET" || url.origin !== self.location.origin || url.pathname.startsWith("/api/")) return;
   event.respondWith(fetch(request).then((response) => {
-    if (response.ok && (url.pathname === "/" || url.pathname.startsWith("/static/"))) {
+    if (response.ok && url.pathname.startsWith("/static/")) {
       const copy = response.clone();
       caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
     }
     return response;
-  }).catch(() => caches.match(request).then((cached) => cached || caches.match("/"))));
+  }).catch(() => caches.match(request).then((cached) => cached)));
 });
