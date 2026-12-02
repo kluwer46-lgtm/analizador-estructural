@@ -1,50 +1,35 @@
-# Analizador Estructural Pro — Versión 3.7
+# Analizador Estructural Pro — Versión 4.2 (modo directo)
 
-Herramienta educativa de análisis estructural plano 2D para vigas, columnas y pórticos sencillos. No es un software profesional certificado ni está validado para diseño, aprobación o construcción de estructuras reales.
+Herramienta educativa de análisis estructural plano 2D para vigas, columnas y pórticos sencillos. Esta versión elimina el inicio de sesión, el registro, el panel de opiniones, la analítica y la conexión con Supabase. No recopila cuentas ni comentarios.
 
-## Funciones actuales
+## Funciones
+- Método matricial de rigidez directa para pórticos planos 2D.
+- Elementos Euler–Bernoulli, 3 grados de libertad por nodo.
+- Modelos guiados de vigas, columnas en voladizo y pórticos planos sencillos.
+- Cargas puntuales y distribuidas según los campos disponibles.
+- Reacciones, desplazamientos, fuerzas axiales, cortantes y momentos.
+- Diagramas y deformada 2D; el rango de los ejes queda fijo para que cambiar la amplificación no altere el zoom.
+- Diagnóstico de estabilidad matricial y equilibrio numérico.
 
-- Análisis 2D mediante el método matricial de rigidez directa.
-- Elementos de pórtico plano Euler–Bernoulli con tres grados de libertad por nodo: desplazamiento horizontal, desplazamiento vertical y giro.
-- Modelos guiados de vigas, columnas en voladizo y pórticos planos de un vano y un nivel.
-- Cargas puntuales y distribuidas según las opciones disponibles en cada módulo.
-- Resultados de reacciones, desplazamientos, fuerzas axiales, cortantes y momentos.
-- Gráficas 2D de esfuerzos y deformada, con amplificación visual seleccionable.
-- Diagnóstico numérico de equilibrio y matrices del análisis.
-- Se retiró el panel de combinaciones escalares independientes para evitar confundirlo con una evaluación normativa del modelo.
+## Alcance normativo — importante
+**La versión 4.0 NO realiza diseño ni certifica cumplimiento del RNE.** El estado normativo permanece como **NO IMPLEMENTADO / NO EVALUADO**. El solucionador calcula respuesta elástica lineal de un modelo 2D con pequeñas deformaciones y uniones rígidas. No crea combinaciones reglamentarias completas ni verifica resistencia, servicio, ductilidad, detallado, estabilidad de segundo orden, derivas sísmicas, cimentaciones, conexiones o interacción suelo-estructura.
 
-## Cambios de la versión 3.4
+No interpretes “análisis resuelto” o “equilibrio verificado” como “cumple” o “seguro”. No usar para dimensionar, aprobar, construir o intervenir estructuras reales. Los resultados son académicos y deben ser revisados independientemente por un profesional competente.
 
-- Se retiró el módulo experimental espacial 3D y su editor JSON.
-- Se retiraron las vistas 3D de geometría y las vistas axonométricas de deformación.
-- Se conservó la visualización plana 2D de la estructura.
-- La deformada se actualiza sobre la misma gráfica Plotly, sin transiciones animadas, con geometría original y deformada diferenciadas, ejes ajustados a los datos y amplificación automática o manual.
-- Se actualizó el identificador de caché de la aplicación para evitar que el navegador siga mostrando archivos de versiones anteriores.
+### Normativa peruana que debe revisarse para una futura implementación
+- RNE E.020 Cargas.
+- RNE E.030 Diseño Sismorresistente (consultar texto consolidado vigente y modificatorias).
+- RNE E.050 Suelos y Cimentaciones cuando corresponda.
+- RNE E.060 Concreto Armado, si el material es concreto armado.
+- RNE E.070 Albañilería, si el sistema incluye albañilería.
+- RNE E.090 Estructuras Metálicas, si el material es acero.
 
-## Unidades
+Las verificaciones dependen del uso, ubicación, suelo, sistema, material, geometría, secciones, refuerzo/perfiles, cargas y combinaciones. No basta con conocer N, V y M para declarar que una viga, columna o pórtico cumple.
 
-| Magnitud | Unidad interna |
-|---|---|
-| Fuerza | kN |
-| Longitud | m |
-| Momento | kN·m |
-| Módulo de elasticidad | kN/m² |
-| Área | m² |
-| Inercia | m⁴ |
-| Desplazamiento | m |
-| Giro | rad |
-
-## Alcance normativo y seguridad
-
-El programa **no implementa ni verifica de forma integral el Reglamento Nacional de Edificaciones (RNE)**. El estado normativo se presenta explícitamente como “NO EVALUADO”; el equilibrio matemático no es un veredicto de seguridad. El panel de combinaciones escalares independientes fue retirado. El motor actual no genera ni analiza de forma integral los casos y envolventes normativos, ni cubre todas las verificaciones sísmicas, de detallado, estabilidad, cimentaciones, conexiones, materiales y sistemas estructurales aplicables.
-
-No usar los resultados para dimensionar, aprobar, construir o intervenir estructuras reales. El programa no emite certificados ni acredita cumplimiento normativo. Un proyecto real requiere definir las normas aplicables al uso, ubicación, suelo, material y sistema estructural; verificar sus ediciones vigentes; y realizar una revisión independiente bajo responsabilidad de profesionales competentes.
-
-## Ejecutar en Windows
-
+## Instalación en Windows
 1. Instala Python 3.10 o superior.
 2. Extrae el ZIP y abre la carpeta `analizador_estructural_avanzado`.
-3. Ejecuta `iniciar_windows.bat`, o usa: 
+3. Ejecuta `iniciar_windows.bat`, o manualmente:
 
 ```bat
 py -m venv venv
@@ -53,91 +38,57 @@ pip install -r requirements.txt
 py app.py
 ```
 
-4. Abre `http://127.0.0.1:5000`.
-
-El navegador necesita conexión para cargar Plotly desde su CDN.
+4. Abre `http://127.0.0.1:5000`. Plotly se carga desde CDN, por lo que el navegador requiere conexión a internet para las gráficas.
 
 ## Pruebas
-
-Ejecuta `python -m unittest discover -s tests -v` desde la carpeta del proyecto. Las pruebas incluidas son pruebas de referencia del solucionador 2D; no constituyen validación normativa ni certificación.
-
-## API
-
-- `POST /api/analyze`: modelos guiados de vigas, columnas y pórticos.
-- `POST /api/analyze-model`: modelos 2D personalizados.
-
-## Versión 3.5 (cambios heredados)
-- Retirado de la interfaz el panel “Acciones y combinaciones”.
-- Retirado el endpoint de combinaciones escalares aisladas.
-- La salida distingue análisis matemático de cumplimiento normativo; el estado normativo se indica como NO EVALUADO.
-
-## Versión 3.6 — cuentas locales y mejora continua
-
-Esta versión añade un prototipo local de cuentas y analítica agregada:
-
-- Registro e inicio/cierre de sesión con correo y contraseña.
-- Clasificación de cuenta pública o institucional pendiente. Una cuenta solo se clasifica como institucional autorizada si el dominio está incluido en `AEP_INSTITUTION_DOMAINS`.
-- Contraseñas almacenadas mediante hash seguro de Werkzeug; cookies de sesión `HttpOnly` y `SameSite=Lax`; protección CSRF para formularios y operaciones de analítica.
-- Estadísticas diarias agregadas por evento y grupo de cuenta, solo si el usuario marca la casilla opcional de analíticas al registrarse. No se guardan identificadores de usuario en la tabla de analíticas ni modelos estructurales enviados al solucionador.
-- Envío voluntario de sugerencias y panel administrativo local.
-- Base SQLite persistente en `instance/analizador_pro.sqlite3`.
-
-### Limitaciones del modo local
-
-El modo local **no envía correos**, no confirma que una dirección pertenezca a una institución y no sincroniza datos entre computadoras. La opción institucional queda como pendiente si su dominio no está configurado. Para pruebas, se puede autorizar una lista de dominios con la variable `AEP_INSTITUTION_DOMAINS`, separada por comas. Esa lista es una regla local de clasificación, no una verificación de identidad ni una autorización de la institución.
-
-Para habilitar el panel de administración, define `AEP_ADMIN_EMAIL` antes de iniciar el servidor y registra una cuenta con exactamente ese correo. Para conservar sesiones entre reinicios, configura una clave fija y privada en `AEP_SECRET_KEY`. En Windows PowerShell, por ejemplo:
-
-```powershell
-$env:AEP_ADMIN_EMAIL="admin@ejemplo.edu.pe"
-$env:AEP_INSTITUTION_DOMAINS="ejemplo.edu.pe, instituto.edu.pe"
-$env:AEP_SECRET_KEY="reemplaza-por-una-clave-larga-aleatoria"
-py app.py
-```
-
-La cuenta administradora debe ser creada por la persona responsable del equipo. No compartas la clave secreta ni uses contraseñas reutilizadas. La base de datos local contiene correos y comentarios; protege el equipo y no compartas el archivo SQLite.
-
-### Prueba local
-
-1. Ejecuta `iniciar_windows.bat` e ingresa a `http://127.0.0.1:5000`.
-2. Crea una cuenta pública o institucional pendiente.
-3. Si aceptaste analíticas opcionales, inicia sesión y utiliza los módulos. Se acumulan contadores diarios por tipo de evento, sin asociarlos a una persona concreta. Si no aceptaste, el programa no registra esos eventos.
-4. Envía una sugerencia desde el panel inferior.
-5. Si configuraste `AEP_ADMIN_EMAIL`, inicia sesión con esa cuenta y abre `/admin` para revisar contadores y sugerencias.
-
-El inicio de sesión es necesario para usar los endpoints de análisis en esta versión. El modo local no debe exponerse directamente a internet. Para uso multiusuario se requiere despliegue HTTPS, correo transaccional, política de privacidad, controles de seguridad adicionales y revisión técnica.
-
-### Nuevos endpoints
-
-- `GET/POST /register`: registro.
-- `GET/POST /login`: inicio de sesión.
-- `POST /logout`: cierre de sesión.
-- `POST /api/analytics/event`: contador agregado de eventos permitidos.
-- `POST /api/feedback`: recepción de comentarios voluntarios.
-- `GET /admin`: panel local para la cuenta administradora.
-
-Los endpoints `/api/analyze` y `/api/analyze-model` requieren una sesión iniciada y token CSRF.
+Ejecuta `python -m unittest discover -s tests -v` desde la carpeta del proyecto. Son pruebas de referencia del solucionador, no validación normativa.
 
 
-## Versión 3.7 — interfaz y centro de opiniones
+## Cambios de la versión 4.2
 
-- Rediseño responsive de inicio de sesión y registro: tipografía adaptable, campos uniformes, estados de foco, espaciado y ajuste para móviles.
-- Panel administrativo reorganizado con indicadores de cuentas, opiniones y pendientes.
-- Opiniones clasificadas (sugerencia, error, interfaz, resultado u otro).
-- Seguimiento de cada opinión: pendiente, en revisión, en desarrollo y resuelto.
-- Exportación CSV de opiniones desde el panel administrativo.
-- Las opiniones se consultan iniciando sesión con la cuenta administradora en `/admin`, sección “Opiniones y reportes”.
-- Se mantiene la opción de analítica agregada voluntaria.
+- Se simplificó la presentación: se retiró de la interfaz el apartado «Ver análisis avanzado» y la exposición de matrices globales y reducidas.
+- Se mantienen los resultados académicos principales: reacciones, desplazamientos, fuerzas axiales, cortantes, momentos, deformada e interpretación.
+- En los tres módulos se puede seleccionar concreto de peso normal, acero o propiedades personalizadas.
+- Para concreto de peso normal, el módulo se calcula automáticamente con `Ec = 4700 × √f'c` en MPa, según RNE E.060, numeral 8.5.2 (ecuación 8-3). El programa convierte el resultado a kN/m² para el solucionador.
+- Para acero se usa como referencia `E = 200 000 MPa`, valor indicado por E.060, numeral 8.5.5 para acero de refuerzo no preesforzado. No debe confundirse con la especificación de todos los tipos de acero o aleaciones; use el dato del material cuando corresponda.
+- Se permite introducir E personalizado con respaldo de ensayo, ficha técnica o especificación.
+- En el módulo de pórtico, esta versión aplica una sección y un módulo E comunes a todos los elementos del modelo. No permite todavía asignar secciones/materiales distintos a vigas y columnas.
+- La selección del material y E definen rigidez para el análisis elástico; no constituyen una comprobación de resistencia ni de cumplimiento RNE.
 
-### Importante: estado de publicación
+### Referencia normativa y límites
+La fórmula `Ec = 4700√f'c` aplica a concreto de peso unitario normal (aproximadamente 2300 kg/m³), con f'c expresada en MPa. Para concretos de otro peso unitario, la E.060 contempla una expresión distinta en 8.5.1. La norma permite valores alternativos de Ec respaldados por ensayos en 8.5.3. La aplicación no modela todavía concreto liviano, módulo secante obtenido por ensayo, secciones agrietadas ni rigideces efectivas de diseño. Por tanto, el valor automático es una referencia de análisis elástico inicial, no un valor universal.
 
-La versión 3.7 continúa siendo local y utiliza SQLite. Se incluye un `Procfile` como referencia de arranque WSGI y `.env.example` como plantilla de configuración, pero **esto no significa que ya esté lista para publicar datos reales en un servidor público**. Antes de producción se debe migrar el acceso a datos a PostgreSQL (el código actual usa SQL SQLite), implementar correo transaccional con tokens de verificación de un solo uso, configurar HTTPS, migraciones de esquema, copias de seguridad, límites de solicitudes, política de privacidad y pruebas de seguridad. No expongas esta versión directamente a internet ni guardes secretos en el repositorio.
+Referencia: Reglamento Nacional de Edificaciones, Norma E.060 Concreto Armado, numeral 8.5.2 y 8.5.5. Documento oficial: https://cdn.www.gob.pe/uploads/document/file/2686419/E.060%20Concreto%20Armado%20DS%20N%C2%B0%20010-2009.pdf
 
-### Consultar las opiniones
+**Alcance académico:** el programa no certifica diseños ni determina la seguridad de estructuras reales. Los resultados requieren revisión independiente y no sustituyen el criterio de profesionales competentes.
 
-1. Configura `AEP_ADMIN_EMAIL` antes de iniciar el programa.
-2. Registra una cuenta usando exactamente ese correo.
-3. Inicia sesión y abre `/admin` (o usa el acceso de administración si aparece en la barra).
-4. En “Opiniones y reportes” puedes cambiar el estado y exportar un CSV.
 
-La cuenta administradora debe crearse bajo control de la persona responsable del programa. No compartas el archivo SQLite, ya que contiene correos y comentarios de usuarios.
+## Vista 3D de la deformada (actualización visual)
+
+La deformada ahora se representa mediante una escena Plotly 3D con perspectiva, ejes X/Y y profundidad Z, geometría original punteada y deformada amplificada. La cámara se puede girar y la escala gráfica permanece estable entre actualizaciones.
+
+**Alcance:** el solucionador sigue siendo de análisis estructural plano 2D. La coordenada Z de la visualización es cero; la perspectiva 3D no implica análisis espacial ni calcula deformaciones fuera del plano. La amplificación es exclusivamente gráfica y los resultados numéricos se mantienen en unidades reales.
+
+
+## Corrección de visualización 3D erguida (v4.3)
+
+Se corrigió el mapeo de ejes de la vista Plotly: la coordenada horizontal estructural X se representa en el eje X de la escena, la coordenada vertical estructural Y se representa en el eje Z (vertical de Plotly) y el eje Y de la escena representa únicamente la profundidad visual. Esto evita que el pórtico aparezca acostado.
+
+La cámara inicia casi frontal, con ligera perspectiva, orientación vertical explícita y proporción de escena que prioriza la altura. Los límites se calculan con la geometría original y deformada para reducir recortes. Se conserva la amplificación visual automática y se distingue la geometría original (gris punteado) de la deformada (naranja).
+
+El solucionador continúa siendo 2D. La profundidad visual se mantiene en cero; no representa rigidez ni desplazamientos fuera del plano.
+
+
+## Versión 4.4 — vista 3D sin ampliación automática
+
+- Se eliminó el factor de amplificación gráfica: la deformada se dibuja a escala 1:1.
+- Se desactivó el zoom mediante rueda y no se aplica auto-zoom al actualizar.
+- Se fijan los rangos de los ejes a partir de la geometría completa para mantener el encuadre.
+- Las barras incluyen caras frontal/posterior y cantos para aportar volumen 3D parcial.
+- La cámara inicia de frente, con columnas verticales y vigas horizontales.
+- El solucionador y sus grados de libertad no se modifican: el análisis permanece 2D. La profundidad solo es visual.
+
+
+## Actualización v4.5 – visualización de deformada
+
+Se recuperó la visualización de la forma deformada para vigas, columnas y pórticos. La vista compara la geometría original (azul) con la deformada calculada (naranja) y permite seleccionar un factor de amplificación exclusivamente visual (1× a 250×). Los desplazamientos y resultados numéricos del análisis no se modifican al cambiar la escala gráfica. Se actualizó la versión de caché del service worker para que los dispositivos instalados descarguen los archivos nuevos.

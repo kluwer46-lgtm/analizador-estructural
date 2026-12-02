@@ -151,3 +151,12 @@ button,select,input{touch-action:manipulation}
  .admin-metrics{grid-template-columns:1fr}
  .feedback-status-form select{max-width:none}
 }
+
+/* v4.0: estado normativo informativo, neutro y sin panel naranja */
+.normative-status{padding:13px 16px;border:1px solid #dce7ef;background:#f5f8fb;border-radius:10px;margin:0 0 18px;color:#425c70}.normative-status b{display:block;color:#244d6b;font-size:12px;margin-bottom:5px}.normative-status p{margin:0;font-size:11px;line-height:1.6;color:#5e7486}.diagnosis-card.warn{border-color:#dce7ef;background:#f5f8fb}.diagnosis-card.warn b{color:#244d6b}.diagnosis-card.warn p{color:#5e7486}
+
+/* v4.1 — propiedades de material explicadas y formulario simplificado */
+#E[readonly] { background: #f1f5f8; color: #36536a; font-weight: 600; }
+#material-reference { display:block; margin-top:5px; color:#315f7d; line-height:1.5; }
+#material-scope { padding:9px 11px; border-left:3px solid #477d9f; background:#f4f8fb; border-radius:5px; }
+.advanced-results, #matrix-summary, #global-matrices, #reduced-matrices { display:none !important; }

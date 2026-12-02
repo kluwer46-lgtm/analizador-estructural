@@ -1,4 +1,4 @@
-const CACHE_NAME = "analizador-estructural-v3-7-auth-ui-feedback-v1";
+const CACHE_NAME = "analizador-estructural-v4-5-deformada-recuperada";
 const APP_SHELL = [
   "/static/css/styles.css",
   "/static/js/main.js",

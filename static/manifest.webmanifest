@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "Analizador Estructural Pro - Edición final",
-  "short_name": "Analizador AE",
-  "description": "Herramienta educativa de análisis estructural plano 2D de vigas, columnas y pórticos.",
+  "name": "Analizador Estructural Pro 4.2",
+  "short_name": "Analizador Pro 4.2",
+  "description": "Herramienta académica de análisis estructural plano 2D de vigas, columnas y pórticos.",
   "lang": "es-PE",
   "start_url": "/",
   "scope": "/",
@@ -11,7 +11,17 @@
   "background_color": "#f4f7fa",
   "theme_color": "#123f66",
   "icons": [
-    {"src": "/static/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
-    {"src": "/static/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}
+    {
+      "src": "/static/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/static/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
   ]
 }

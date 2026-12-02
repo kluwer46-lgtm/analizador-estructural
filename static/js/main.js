@@ -21,6 +21,9 @@ const configs = {
 function renderFields() {
   const cfg = configs[kind];
   $("form-title").textContent = cfg.title;
+  $("material-scope").textContent = kind === "frame"
+    ? "En este modelo simplificado, la misma propiedad E y la misma sección A-I se aplican a todas las barras del pórtico. No permite asignar propiedades distintas a cada columna y viga."
+    : "La propiedad E y la sección A-I corresponden al elemento que estás analizando. Se usan para calcular rigidez y deformaciones, no para comprobar por sí solas la resistencia normativa.";
   $("fields").innerHTML = cfg.fields.map(f => {
     if (f[3] === "select") return `<label>${f[1]}<select id="${f[0]}">${f[4].map(o => `<option value="${o[0]}">${o[1]}</option>`).join("")}</select></label>`;
     return `<label>${f[1]}<input id="${f[0]}" type="number" value="${f[2]}" step="any" required></label>`;
@@ -30,13 +33,8 @@ function renderFields() {
   drawPreview();
 }
 
-function sendAggregateEvent(eventName) {
-  const csrf = document.querySelector('meta[name="csrf-token"]')?.content || "";
-  fetch("/api/analytics/event", {method:"POST", headers:{"Content-Type":"application/json","X-CSRF-Token":csrf}, body:JSON.stringify({event:eventName})}).catch(()=>{});
-}
 document.querySelectorAll(".tab").forEach(btn => btn.addEventListener("click", () => {
   kind = btn.dataset.kind;
-  sendAggregateEvent(`module_${kind}`);
   renderFields();
   $("results").classList.add("hidden");
   $("error").textContent = "";
@@ -65,7 +63,11 @@ function refreshLoadLabels() {
   });
 }
 function getData() {
-  const d = { kind, E: num("E", 200000000) };
+  const d = { kind, E: num("E", 200000000), material: $("material").value };
+  if (d.material === "concrete") {
+    d.fc = num("fc", 28);
+    if (d.fc <= 0) throw Error("La resistencia f'c debe ser mayor que cero.");
+  }
   configs[kind].fields.forEach(f => { const el = $(f[0]); if (el) d[f[0]] = f[3] === "select" ? el.value : Number(el.value); });
   // El solucionador usa kN y kN/m internamente. Convertimos solo la copia enviada al motor.
   const forceFactor = FORCE_TO_KN[chosenUnit("force-unit", "kN")];
@@ -121,9 +123,30 @@ document.addEventListener("change", e => {
 });
 function updateMaterial() {
   const material = $("material").value;
-  if (material === "steel") $("E").value = "200000000";
-  if (material === "concrete") $("E").value = "25000000";
+  const fcLabel = $("fc-label"), eInput = $("E");
+  const reference = $("material-reference"), eHelp = $("E-help");
+  if (material === "steel") {
+    fcLabel.classList.add("hidden");
+    eInput.value = "200000000"; eInput.readOnly = true;
+    reference.textContent = "Acero: E = 200 000 MPa (200 GPa), valor de referencia habitual.";
+    eHelp.textContent = "Valor de referencia; editable al seleccionar «Personalizado».";
+  } else if (material === "concrete") {
+    fcLabel.classList.remove("hidden");
+    const fc = Math.max(1, num("fc", 28));
+    eInput.value = String(Math.round(4700 * Math.sqrt(fc) * 1000));
+    eInput.readOnly = true;
+    reference.textContent = "E.060, 8.5.2: Ec = 4700√f'c (MPa), para concreto de peso normal.";
+    eHelp.textContent = "Calculado automáticamente desde f'c. Se expresa internamente en kN/m².";
+  } else {
+    fcLabel.classList.add("hidden");
+    eInput.readOnly = false;
+    reference.textContent = "Propiedades definidas por el usuario. Usa datos de ensayo o ficha técnica.";
+    eHelp.textContent = "Ingresa E en kN/m².";
+  }
 }
+$("fc").addEventListener("input", () => {
+  if ($("material").value === "concrete") updateMaterial();
+});
 $("E").addEventListener("input", () => { if ($("material").value !== "custom") $("material").value = "custom"; });
 
 function updateSectionFields() {
@@ -177,7 +200,6 @@ function renderResults(r, data) {
 
   renderCharts(elements);
   renderDeformed(r);
-  renderAdvanced(r);
   $("results").classList.remove("hidden");
   $("results").scrollIntoView({behavior:"smooth",block:"start"});
 }
@@ -193,76 +215,142 @@ function renderCharts(elements) {
     ],{margin:{l:68,r:24,t:14,b:52},height:270,autosize:true,showlegend:false,paper_bgcolor:"#fff",plot_bgcolor:"#fff",xaxis:{title:"Distancia x (m)",gridcolor:"#edf1f4",zeroline:false},yaxis:{title:unit,gridcolor:"#edf1f4",zeroline:true,zerolinecolor:"#8294a3"},font:{family:"Arial",size:10,color:"#61778b"}},{responsive:true,displaylogo:false,modeBarButtonsToRemove:["lasso2d","select2d"]});
   }));
 }
-function renderDeformed(r) {
-  const elements=r.elements||[];
-  const target=$("deformed-shape");
-  if (!window.Plotly || !elements.length) {
-    target.textContent="No hay datos de deformada para mostrar.";
+function renderDeformed(r, requestedScale) {
+  const elements = r.elements || [];
+  const nodes = r.displacements || [];
+  const target = $("deformed-shape");
+  const scaleControl = $("deform-scale");
+  const scaleFactor = Number(requestedScale || (scaleControl && scaleControl.value) || 50);
+  if (!window.Plotly || !elements.length || !nodes.length) {
+    target.textContent = "No hay datos suficientes para mostrar la estructura.";
     return;
   }
-  const maxReal=Math.max(1e-12,
-    ...(r.displacements||[]).map(n=>n.translation||0),
-    ...elements.map(e=>e.max_abs_transverse_deflection||0),
-    ...elements.map(e=>e.max_abs_axial_displacement||0));
-  const original=[], deformed=[], traces=[];
-  const selected=$("deform-scale")?.value||"auto";
-  const geometrySpan=Math.max(1,...elements.map(e=>e.length));
-  const amp=selected==="auto" ? Math.min(100,Math.max(1,.18*geometrySpan/maxReal)) : Number(selected);
 
-  elements.forEach(e=>{
-    const ni=r.displacements[e.node_i-1], nj=r.displacements[e.node_j-1];
-    const c=(nj.x-ni.x)/e.length, sn=(nj.y-ni.y)/e.length;
-    const ox=[ni.x,nj.x], oy=[ni.y,nj.y];
-    const dx=e.x.map((x,i)=>ni.x+c*x+amp*(c*e.local_axial_displacement[i]-sn*e.local_transverse_displacement[i]));
-    const dy=e.x.map((x,i)=>ni.y+sn*x+amp*(sn*e.local_axial_displacement[i]+c*e.local_transverse_displacement[i]));
-    original.push(...ox.map((x,i)=>[x,oy[i]]));
-    deformed.push(...dx.map((x,i)=>[x,dy[i]]));
-    traces.push({x:ox,y:oy,type:"scatter",mode:"lines+markers",name:`Original ${e.element}`,
-      line:{color:"#9aa9b5",width:3,dash:"dot"},marker:{size:5},
-      hovertemplate:"Original<br>X=%{x:.4f} m<br>Y=%{y:.4f} m<extra></extra>"});
-    traces.push({x:dx,y:dy,type:"scatter",mode:"lines",name:`Deformada ${e.element}`,
-      line:{color:"#df8a35",width:3},
-      hovertemplate:"Deformada amplificada<br>X=%{x:.4f} m<br>Y=%{y:.4f} m<extra></extra>"});
+  // El solucionador permanece en 2D (X-Y). La profundidad Y de la escena
+  // solo da volumen visual a las barras; no introduce grados de libertad Z.
+  const xs = nodes.map(n => Number(n.x)).filter(Number.isFinite);
+  const zs = nodes.map(n => Number(n.y)).filter(Number.isFinite);
+  if (!xs.length || !zs.length) {
+    target.textContent = "La geometría recibida no contiene coordenadas válidas.";
+    return;
+  }
+  const xMin = Math.min(...xs), xMax = Math.max(...xs);
+  const zMin = Math.min(...zs), zMax = Math.max(...zs);
+  const spanX = Math.max(1e-3, xMax - xMin);
+  const spanZ = Math.max(1e-3, zMax - zMin);
+  const depth = Math.max(0.08, Math.min(spanX, spanZ) * 0.06);
+  const front = -depth / 2, back = depth / 2;
+  const traces = [];
+  const displayX = [xMin, xMax];
+  const displayZ = [zMin, zMax];
+
+  function line(name, x, z, y, color, width, dash) {
+    traces.push({
+      type: "scatter3d", mode: "lines", name,
+      x, y, z,
+      line: {color, width, ...(dash ? {dash} : {})},
+      hovertemplate: `${name}<br>X=%{x:.3f} m<br>Altura=%{z:.3f} m<extra></extra>`
+    });
+  }
+
+  elements.forEach(e => {
+    const ni = nodes[e.node_i - 1], nj = nodes[e.node_j - 1];
+    if (!ni || !nj || !Array.isArray(e.x) ||
+        !Array.isArray(e.local_axial_displacement) ||
+        !Array.isArray(e.local_transverse_displacement)) return;
+    const L = Number(e.length);
+    if (!(L > 0) || !Number.isFinite(L)) return;
+    const c = (Number(nj.x) - Number(ni.x)) / L;
+    const s = (Number(nj.y) - Number(ni.y)) / L;
+
+    const x0 = e.x.map(v => Number(ni.x) + c * Number(v));
+    const z0 = e.x.map(v => Number(ni.y) + s * Number(v));
+    // Amplificación exclusivamente gráfica: los resultados físicos permanecen intactos.
+    const xd = e.x.map((v,i) => x0[i] + scaleFactor * (
+      c * (Number(e.local_axial_displacement[i]) || 0) -
+      s * (Number(e.local_transverse_displacement[i]) || 0)));
+    const zd = e.x.map((v,i) => z0[i] + scaleFactor * (
+      s * (Number(e.local_axial_displacement[i]) || 0) +
+      c * (Number(e.local_transverse_displacement[i]) || 0)));
+
+    displayX.push(...x0, ...xd);
+    displayZ.push(...z0, ...zd);
+    const yf = e.x.map(() => front), yb = e.x.map(() => back);
+
+    // Caras frontal y posterior de cada barra: volumen parcial visible.
+    line(`Original · E${e.element}`, x0, z0, yf, "#1976ad", 5);
+    line(`Original fondo · E${e.element}`, x0, z0, yb, "#8bb8d2", 4);
+    line(`Deformada · E${e.element}`, xd, zd, yf, "#df8a35", 7);
+    line(`Deformada fondo · E${e.element}`, xd, zd, yb, "#bd7028", 5);
+    [0, e.x.length - 1].forEach(i => {
+      line(`Canto original · E${e.element}`,
+        [x0[i],x0[i]],[z0[i],z0[i]],[front,back],"#1976ad",4);
+      line(`Canto deformado · E${e.element}`,
+        [xd[i],xd[i]],[zd[i],zd[i]],[front,back],"#df8a35",5);
+    });
   });
-  const all=[...original,...deformed];
-  const xs=all.map(p=>p[0]), ys=all.map(p=>p[1]);
-  const xr=Math.max(1e-6,Math.max(...xs)-Math.min(...xs));
-  const yr=Math.max(1e-6,Math.max(...ys)-Math.min(...ys));
-  const px=xr*.08, py=yr*.12;
-  const layout={
-    autosize:true,height:380,margin:{l:68,r:28,t:28,b:58},
-    paper_bgcolor:"#fff",plot_bgcolor:"#fff",
-    transition:{duration:0},uirevision:"deformada-plana-estable",dragmode:false,
-    xaxis:{title:"X (m)",range:[Math.min(...xs)-px,Math.max(...xs)+px],gridcolor:"#edf1f4",zeroline:true,automargin:true},
-    yaxis:{title:"Y (m)",range:[Math.min(...ys)-py,Math.max(...ys)+py],gridcolor:"#edf1f4",zeroline:true,automargin:true,scaleanchor:"x",scaleratio:1},
-    legend:{orientation:"h",y:-.24},
-    annotations:[{xref:"paper",yref:"paper",x:1,y:1,text:`Amplificación gráfica: ${fmt(amp,1)}×`,showarrow:false,xanchor:"right"}]
+
+  if (!traces.length) {
+    target.textContent = "No se pudieron construir los elementos de la estructura.";
+    return;
+  }
+
+  const loX = Math.min(...displayX), hiX = Math.max(...displayX);
+  const loZ = Math.min(...displayZ), hiZ = Math.max(...displayZ);
+  const padX = Math.max((hiX-loX)*0.10, 0.05);
+  const padZ = Math.max((hiZ-loZ)*0.10, 0.05);
+  const padY = depth * 1.5;
+
+  const layout = {
+    autosize: true, height: 470,
+    margin: {l:0,r:0,t:12,b:0}, paper_bgcolor:"#fff",
+    showlegend:true, legend:{orientation:"h",y:0.01,x:0.02,font:{size:10}},
+    uirevision:`estructura-deformada-${scaleFactor}-v45`,
+    scene: {
+      bgcolor:"#fff",
+      aspectmode:"manual",
+      aspectratio:{
+        x:Math.max(0.55,Math.min(1.5,spanX/spanZ)),
+        y:0.22, z:1
+      },
+      camera:{
+        projection:{type:"perspective"},
+        eye:{x:0.12,y:3.0,z:0.10},
+        up:{x:0,y:0,z:1},
+        center:{x:0,y:0,z:0}
+      },
+      dragmode:"orbit",
+      xaxis:{title:"Ancho X (m)",range:[loX-padX,hiX+padX],autorange:false,
+        showbackground:true,backgroundcolor:"#fbfcfd",gridcolor:"#e7edf1"},
+      yaxis:{title:"Profundidad visual",range:[-padY,padY],autorange:false,
+        showbackground:true,backgroundcolor:"#f5f8fa",gridcolor:"#e7edf1"},
+      zaxis:{title:"Altura Y (m)",range:[loZ-padZ,hiZ+padZ],autorange:false,
+        showbackground:true,backgroundcolor:"#fbfcfd",gridcolor:"#e7edf1"}
+    }
   };
-  const config={responsive:true,displaylogo:false,staticPlot:true,scrollZoom:false,
-    modeBarButtonsToRemove:["lasso2d","select2d"]};
-  // react actualiza la misma figura sin recrear la escena ni aplicar transiciones.
-  Plotly.react(target,traces,layout,config);
+  const config={
+    responsive:true, displaylogo:false, scrollZoom:false,
+    modeBarButtonsToRemove:["lasso2d","select2d","toImage"]
+  };
+  target.style.height = "470px";
+  target.style.minHeight = "470px";
+  Plotly.react(target,traces,layout,config).then(()=>Plotly.Plots.resize(target)).catch(()=>{
+    target.textContent="No se pudo dibujar la vista 3D. Vuelve a calcular la estructura.";
+  });
 }
 
-function renderAdvanced(r) {
-  const md=r.matrix_diagnostics||{};
-  $("matrix-summary").innerHTML=`<div class="diagnosis-details"><div><b>Grados de libertad</b><span>${md.ndof||0}</span></div><div><b>GDL libres</b><span>${md.free_dof||0}</span></div><div><b>Rango de K reducida</b><span>${md.rank_reduced||0}</span></div><div><b>Número de condición</b><span>${fmt(md.condition_number,5)}</span></div><div><b>Energía de deformación</b><span>${fmt(md.strain_energy_kN_m,6)} kN·m</span></div></div><p class="helper">El rango completo de la matriz reducida es necesario para una solución única. El número de condición ayuda a identificar posibles sensibilidades numéricas.</p>`;
-  const matrixTable=(name,mat)=>`<h4>${name}</h4>${table(["Fila",...mat.map((_,i)=>"GDL "+(i+1))],mat.map((row,i)=>[i+1,...row.map(v=>fmt(v,4))]))}`;
-  const vecTable=(name,vec)=>`<h4>${name}</h4>${table(["GDL","Valor"],vec.map((v,i)=>[i+1,fmt(v,8)]))}`;
-  $("global-matrices").innerHTML=matrixTable("Matriz global [K]",md.K_global||[])+vecTable("Vector global [F]",md.F_global||[])+vecTable("Desplazamientos globales [D]",md.D_global||[]);
-  $("reduced-matrices").innerHTML=matrixTable("Matriz reducida [Kff]",md.K_reduced||[])+vecTable("Vector reducido [Ff]",md.F_reduced||[]);
-}
+$("deform-scale").addEventListener("change", () => {
+  if (window.__currentResults) renderDeformed(window.__currentResults, Number($("deform-scale").value));
+});
 
 $("section").addEventListener("change",updateSectionFields);
-$("deform-scale").addEventListener("change",()=>{if(window.__currentResults)renderDeformed(window.__currentResults);});
 
 
 $("analyze").addEventListener("click",async()=>{
   $("error").textContent=""; const button=$("analyze"); button.disabled=true; button.textContent="Calculando…";
   try {
     const data=getData();
-    const csrf = document.querySelector('meta[name="csrf-token"]')?.content || "";
-    const response=await fetch("/api/analyze",{method:"POST",headers:{"Content-Type":"application/json","X-CSRF-Token":csrf},body:JSON.stringify(data)});
+    const response=await fetch("/api/analyze",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});
     const result=await response.json(); if(!response.ok) throw Error(result.error||"No se pudo completar el análisis.");
     renderResults(result,data);
   } catch(error) { $("error").textContent=error.message; }
@@ -271,41 +359,16 @@ $("analyze").addEventListener("click",async()=>{
 renderFields(); updateSectionFields(); updateMaterial();
 
 
-// Redimensiona Plotly após a montagem dos painéis e quando o contêiner muda.
+// Mantém a vista 3D congelada: não a redimensionar por observers, tabs ou resize.
+// Os gráficos 2D continuam a poder reajustar-se normalmente.
 function resizeAllPlots(){
   if(!window.Plotly)return;
   document.querySelectorAll(".js-plotly-plot").forEach(el=>{
+    if(el.id === "deformed-shape") return;
     try{Plotly.Plots.resize(el);}catch(_){}
   });
-}
-if("ResizeObserver" in window){
-  const ro=new ResizeObserver(entries=>entries.forEach(entry=>{
-    const el=entry.target;
-    if(el.classList.contains("js-plotly-plot")&&window.Plotly){try{Plotly.Plots.resize(el);}catch(_){}}
-  }));
-  const watchPlots=()=>document.querySelectorAll(".js-plotly-plot").forEach(el=>ro.observe(el));
-  const mo=new MutationObserver(watchPlots);
-  mo.observe(document.body,{childList:true,subtree:true});
 }
 window.addEventListener("resize",()=>requestAnimationFrame(resizeAllPlots));
 document.addEventListener("click",e=>{
   if(e.target.closest(".tab")) setTimeout(resizeAllPlots,120);
-});
-
-
-const feedbackButton = $("send-feedback");
-if (feedbackButton) feedbackButton.addEventListener("click", async () => {
-  const message = $("feedback-message").value.trim();
-  const status = $("feedback-status");
-  if (!message) { status.textContent = "Escribe un comentario antes de enviarlo."; return; }
-  feedbackButton.disabled = true;
-  try {
-    const csrf = document.querySelector('meta[name="csrf-token"]')?.content || "";
-    const response = await fetch("/api/feedback", {method:"POST",headers:{"Content-Type":"application/json","X-CSRF-Token":csrf},body:JSON.stringify({category:$("feedback-category")?.value || "otro",message})});
-    const result = await response.json();
-    if (!response.ok) throw new Error(result.error || "No se pudo enviar el comentario.");
-    $("feedback-message").value = "";
-    status.textContent = "Sugerencia recibida. Gracias.";
-  } catch (error) { status.textContent = error.message; }
-  finally { feedbackButton.disabled = false; }
 });

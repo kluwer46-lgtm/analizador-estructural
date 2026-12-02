@@ -2,18 +2,17 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#123f66"><meta name="csrf-token" content="{{ csrf_token_value }}"><meta name="description" content="Analizador Estructural Pro · Versión 3.7: análisis estructural plano 2D de vigas, columnas y pórticos.">
+<meta name="theme-color" content="#123f66"><meta name="description" content="Analizador Estructural Pro · Versión 4.2: análisis estructural 2D con resultados académicos simplificados.">
 <link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
 <link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/icon-192.png') }}">
-<title>Analizador Estructural Pro · Versión 3.7</title>
+<title>Analizador Estructural Pro · Versión 4.2</title>
 <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
 <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
 </head>
 <body>
 <header class="topbar">
-  <a class="brand" href="#inicio" aria-label="Analizador Estructural, inicio"><span class="brand-mark">AE</span><span><b>ANALIZADOR ESTRUCTURAL</b><small>VERSIÓN 3.7 · ANÁLISIS ESTRUCTURAL 2D</small></span></a>
-  <div class="top-right"><span class="status-dot"></span><span>{{ session.get('display_name','Usuario') }}</span><span class="version">v3.7</span><form method="post" action="{{ url_for('accounts.logout') }}" class="logout-form"><input type="hidden" name="csrf_token" value="{{ csrf_token_value }}"><button type="submit">Salir</button></form>{% if session.get('role')=='admin' %}<a class="admin-shortcut" href="{{ url_for('accounts.admin') }}">Administración</a>{% endif %}</div>
-</header>
+  <a class="brand" href="#inicio" aria-label="Analizador Estructural, inicio"><span class="brand-mark">AE</span><span><b>ANALIZADOR ESTRUCTURAL</b><small>VERSIÓN 4.2 · ANÁLISIS ESTRUCTURAL 2D</small></span></a>
+  <div class="top-right"><span class="status-dot"></span><span>Modo directo · sin cuentas ni recopilación</span><span class="version">v4.2</span></div></header>
 <main class="wrap" id="inicio">
   <section class="download-hub">
     <div class="download-heading"><span class="eyebrow">ACCESO MULTIDISPOSITIVO</span><h2>Utiliza el analizador donde quieras</h2><p>Instálalo en tu celular o úsalo desde el navegador de tu computadora.</p></div>
@@ -42,11 +41,13 @@
         </div>
         <p class="helper unit-explain">Elige la unidad en la que deseas ingresar las cargas. El programa convierte los valores internamente a kN y kN/m.</p>
         <div id="fields" class="field-grid"></div></div>
-      <details class="advanced-inputs"><summary>Propiedades del material y la sección</summary>
+      <details class="advanced-inputs" open><summary>Material y sección transversal</summary>
+        <p class="helper" id="material-scope">Estas propiedades se utilizan en el análisis elástico. No representan por sí solas una verificación de resistencia normativa.</p>
         <p class="helper">Si no conoces estos valores, puedes conservar los valores de ejemplo. Para un análisis real debes ingresar propiedades de tu elemento.</p>
         <div class="field-grid two-col">
-          <label>Material de referencia<select id="material"><option value="steel">Acero (E = 200 000 000 kN/m²)</option><option value="concrete">Concreto (E = 25 000 000 kN/m²)</option><option value="custom">Personalizado</option></select><small>Valores orientativos; usa las propiedades reales del material.</small></label>
-          <label>Módulo de elasticidad E (kN/m²)<input id="E" type="number" value="200000000" min="1" step="any"><small>Modifica este valor si conoces el módulo específico.</small></label>
+          <label>Material<select id="material"><option value="concrete">Concreto de peso normal</option><option value="steel">Acero</option><option value="custom">Personalizado</option></select><small id="material-reference">Concreto: E = 4700√f'c (MPa), referencia de E.060 para concreto de peso normal.</small></label>
+          <label id="fc-label">Resistencia especificada del concreto f'c (MPa)<input id="fc" type="number" value="28" min="1" max="100" step="any"><small>Ingresa el valor especificado en planos o en el ejercicio.</small></label>
+          <label>Módulo de elasticidad E (kN/m²)<input id="E" type="number" value="248700000" min="1" step="any"><small id="E-help">Calculado automáticamente. Puedes elegir «Personalizado» para editarlo.</small></label>
           <label>Tipo de sección<select id="section"><option value="rect">Rectangular</option><option value="circ">Circular maciza</option><option value="custom">Ingresar A e I directamente</option></select></label>
         </div>
         <div id="section-extra" class="field-grid two-col">
@@ -68,7 +69,7 @@
 
   <section id="results" class="results hidden">
     <div class="section-title"><div><span class="eyebrow">PASO 2</span><h2>Resultados de tu estructura</h2><p id="result-caption">Resumen del análisis calculado.</p></div><span class="success" id="solve-status">✓ Análisis resuelto</span></div>
-    <div id="diagnosis" class="diagnosis-card"></div><div class="diagnosis-card warn"><b>Estado de cumplimiento normativo: NO EVALUADO</b><p>El motor actual realiza análisis elástico plano 2D. No ejecuta el conjunto completo de verificaciones del RNE para resistencia, servicio, sismo, estabilidad, cimentación, conexiones y detallado. No interpretes el equilibrio numérico como “cumple” o “seguro”.</p></div>
+    <div id="diagnosis" class="diagnosis-card"></div><div class="normative-status"><b>Verificación RNE: NO IMPLEMENTADA / NO EVALUADA</b><p>Este resultado es un análisis elástico lineal 2D. No es una comprobación de diseño ni una declaración de seguridad. Para evaluar cumplimiento se requieren materiales, secciones, refuerzo o perfiles, combinaciones de carga, condiciones sísmicas y verificaciones específicas de cada norma.</p></div>
     <h3 class="subsection-title">Resultados principales</h3>
     <div id="kpis" class="kpis"></div>
 
@@ -83,21 +84,15 @@
       <div class="panel"><div class="panel-head"><div><span class="eyebrow">NUDOS</span><h3>Desplazamientos</h3></div></div><p class="helper">Movimiento horizontal, vertical y giro de cada nodo.</p><div id="displacements"></div></div>
     </div>
 
-    <div class="panel"><div class="panel-head"><div><span class="eyebrow">DEFORMACIÓN</span><h2>¿Cuánto se mueve la estructura?</h2></div></div><p class="chart-intro">La línea naranja representa la forma deformada amplificada para que puedas verla. La amplificación es visual; los valores numéricos se muestran en unidades reales.</p><div id="deformed-shape" class="deformed-shape"></div>
-      <div class="deform-controls"><label for="deform-scale">Amplificación visual</label><select id="deform-scale"><option value="auto">Automática</option><option value="1">Real (1×)</option><option value="10">10×</option><option value="25">25×</option><option value="50">50×</option><option value="100">100×</option></select></div>
+    <div class="panel"><div class="panel-head"><div><span class="eyebrow">DEFORMACIÓN</span><h2>¿Cuánto se mueve la estructura?</h2></div></div><p class="chart-intro">La línea azul muestra la geometría original y la línea naranja la forma deformada calculada. La deformación se amplifica únicamente para hacerla visible; los desplazamientos numéricos reportados no cambian. El análisis es plano 2D: la profundidad de la vista 3D es solo visual.</p><div class="deform-controls"><label for="deform-scale">Amplificación visual</label><select id="deform-scale" aria-label="Factor de amplificación de la deformación"><option value="1">1× · escala real</option><option value="10">10×</option><option value="25">25×</option><option value="50" selected>50× · recomendado</option><option value="100">100×</option><option value="250">250×</option></select></div><div id="deformed-shape" class="deformed-shape" role="img" aria-label="Comparación de geometría original y deformada de la estructura"></div>
+      
       <div id="deformation-summary"></div></div>
 
     <div class="panel"><div class="panel-head"><div><span class="eyebrow">INTERPRETACIÓN</span><h2>¿Qué significan los resultados?</h2></div></div><div id="interpretation" class="interpretation-cards"></div></div>
 
-    <details class="advanced-results"><summary>Ver análisis avanzado (matrices y diagnóstico numérico)</summary>
-      <div id="matrix-summary"></div>
-      <details class="matrix-details"><summary>Ver matriz global [K], fuerzas [F] y desplazamientos [D]</summary><div id="global-matrices"></div></details>
-      <details class="matrix-details"><summary>Ver matriz reducida [Kff] y fuerzas reducidas [Ff]</summary><div id="reduced-matrices"></div></details>
-    </details>
     <div class="disclaimer"><b>Alcance y seguridad:</b> esta versión es una herramienta educativa de análisis plano 2D. No implementa una evaluación integral del Reglamento Nacional de Edificaciones ni puede determinar por sí sola que una estructura real sea segura o esté aprobada. No utilizar sus resultados para dimensionar, aprobar, construir o intervenir estructuras reales. No emite certificados ni acredita cumplimiento normativo. Un proyecto real requiere análisis y revisión independiente por profesionales competentes, con normativa vigente y todos los datos del sitio, materiales, uso y sistema estructural.</div>
   </section>
-  <section class="panel feedback-panel"><div class="panel-head"><div><span class="eyebrow">MEJORA CONTINUA</span><h2>Enviar una sugerencia</h2></div></div><p class="helper">Comparte una observación sobre la interfaz o el funcionamiento. Evita incluir datos personales o información de proyectos reales.</p><div class="feedback-fields"><label class="feedback-label">Tipo de comentario<select id="feedback-category"><option value="sugerencia">Sugerencia</option><option value="error">Reportar un error</option><option value="interfaz">Interfaz y facilidad de uso</option><option value="resultado">Resultados del análisis</option><option value="otro">Otro</option></select></label><label class="feedback-label">Tu comentario<textarea id="feedback-message" maxlength="1500" rows="3" placeholder="Describe tu sugerencia o problema..."></textarea></label></div><button type="button" class="download-button" id="send-feedback">Enviar sugerencia</button><span id="feedback-status" class="feedback-status" role="status"></span></section>
-  <footer>ANALIZADOR ESTRUCTURAL PRO · VERSIÓN 3.7 · HERRAMIENTA DE APOYO ACADÉMICO · CUENTA LOCAL</footer>
+  <footer>ANALIZADOR ESTRUCTURAL PRO · VERSIÓN 4.2 · HERRAMIENTA DE APOYO ACADÉMICO · MODO DIRECTO SIN CUENTAS</footer>
 </main>
 <script src="{{ url_for('static', filename='js/main.js') }}"></script><script src="{{ url_for('static', filename='js/pwa.js') }}"></script>
 </body></html>

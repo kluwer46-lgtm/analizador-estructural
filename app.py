@@ -1,22 +1,15 @@
-from flask import Flask, render_template, request, jsonify, send_from_directory, session, redirect, url_for
+from flask import Flask, render_template, request, jsonify, send_from_directory
 import numpy as np
 import math
 import os
-import secrets
-from auth_routes import bp as accounts_bp, init_auth, login_required, csrf_ok
 
 app = Flask(__name__)
 app.config.update(
-    SECRET_KEY=os.getenv("AEP_SECRET_KEY") or secrets.token_hex(32),
-    DATABASE=os.path.join(app.instance_path, "analizador_pro.sqlite3"),
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE="Lax",
     SESSION_COOKIE_SECURE=False,  # Solo localhost; activar HTTPS al publicar.
     MAX_CONTENT_LENGTH=2 * 1024 * 1024,
 )
-os.makedirs(app.instance_path, exist_ok=True)
-init_auth(app)
-app.register_blueprint(accounts_bp)
 
 
 def frame_element(E, A, I, L):
@@ -253,8 +246,6 @@ def build_preset(data):
 
 @app.route("/")
 def index():
-    if not session.get("user_id"):
-        return redirect(url_for("accounts.login"))
     return render_template("index.html")
 
 @app.route("/manifest.webmanifest")
@@ -269,17 +260,12 @@ def pwa_service_worker():
     return response
 
 @app.route("/api/analyze", methods=["POST"])
-@login_required
 def analyze():
     """Analiza los tres modelos guiados y devuelve resultados claros y diagnóstico de equilibrio."""
     try:
-        if not csrf_ok():
-            return jsonify({"error": "Solicitud no autorizada (CSRF)."}), 400
         data = request.get_json(force=True)
         model = build_preset(data)
         result = solve_model(model)
-        from auth_routes import record_event
-        record_event("analysis_success", "institutional" if session.get("account_type") == "institutional" else "public", session.get("analytics_opt_in", False))
         result["model_summary"] = {
             "kind": data.get("kind"),
             "nodes": len(model["nodes"]),
@@ -334,18 +320,12 @@ def analyze():
     except np.linalg.LinAlgError:
         return jsonify({"error": "No se pudo resolver el sistema. Revisa estabilidad, apoyos y propiedades."}), 400
     except Exception as ex:
-        from auth_routes import record_event
-        if session.get("user_id"):
-            record_event("analysis_error", "institutional" if session.get("account_type") == "institutional" else "public", session.get("analytics_opt_in", False))
         return jsonify({"error": str(ex)}), 400
 
 @app.route("/api/analyze-model", methods=["POST"])
-@login_required
 def analyze_model():
     """Endpoint para analizar modelos 2D definidos por nodos, barras, apoyos y cargas."""
     try:
-        if not csrf_ok():
-            return jsonify({"error": "Solicitud no autorizada (CSRF)."}), 400
         model = request.get_json(force=True)
         if not isinstance(model, dict):
             raise ValueError("Envía un objeto JSON con nodes, elements y supports.")
